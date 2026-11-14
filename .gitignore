@@ -1,0 +1,26 @@
+# compile
+build/
+.cache/
+compile_commands.json
+compile.sh
+.clangd
+
+# packages
+pkg/
+*.pkg.tar.zst
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.SRCINFO.bak
+AppDir/
+*.AppImage
+update_*.sh
+
+# profilers / debuggers
+perf*
+report*
+flame*
+Flame*
+profile.sh
+valgrind*
+heaptrack*

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(inputforge VERSION 0.1.0 LANGUAGES CXX)
+project(remapforge VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20) # c++ version
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,11 +9,24 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # compile_commands.json
 include(GNUInstallDirs)
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-3.0)
+find_package(nlohmann_json REQUIRED)
+pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator3-0.1)
+pkg_check_modules(EVDEV REQUIRED IMPORTED_TARGET libevdev)
+pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET libudev)
 
 set(SOURCES
     src/main.cpp
+
+    src/core/args_parser.cpp
+    src/core/config_loader.cpp
+    src/core/device_handler.cpp
+    src/core/remapper.cpp
+    src/core/tray.cpp
+
+    src/ui/main_window.cpp
+
+    src/utils/logger.cpp
 )
 
 # executable
@@ -32,17 +45,24 @@ target_include_directories(${PROJECT_NAME} PRIVATE src)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     PkgConfig::GTKMM
     PkgConfig::APPINDICATOR
+    nlohmann_json::nlohmann_json
+    PkgConfig::EVDEV
+    PkgConfig::UDEV
 )
 
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <gtkmm.h>
+    <nlohmann/json.hpp>
+    <libevdev/libevdev.h>
+    <libevdev/libevdev-uinput.h>
+    <libudev.h>
 )
 
 # variables
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     PROJECT_ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     PROJECT_NAME="${PROJECT_NAME}"
-    PROJECT_GENERIC_NAME="InputForge"
+    PROJECT_GENERIC_NAME="RemapForge"
     PROJECT_VERSION="${PROJECT_VERSION}"
     PROJECT_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
 )
@@ -54,6 +74,6 @@ install(TARGETS ${PROJECT_NAME}
 
 # .desktop file installment
 install(FILES
-    assets/inputforge.desktop
+  assets/${PROJECT_NAME}.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
