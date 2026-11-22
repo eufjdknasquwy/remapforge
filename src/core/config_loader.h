@@ -7,6 +7,8 @@ namespace core
     {
         public:
             static void load_json(json &json_config, const std::string &path);
+            static void load_remaps();
+            static void ensure_config_exists();
 
         private:
     };

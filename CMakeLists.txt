@@ -20,6 +20,7 @@ set(SOURCES
 
     src/core/args_parser.cpp
     src/core/config_loader.cpp
+    src/core/constants.cpp
     src/core/device_handler.cpp
     src/core/remapper.cpp
     src/core/tray.cpp
@@ -52,6 +53,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <gtkmm.h>
+    <glibmm.h>
     <nlohmann/json.hpp>
     <libevdev/libevdev.h>
     <libevdev/libevdev-uinput.h>
