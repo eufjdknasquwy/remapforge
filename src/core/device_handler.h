@@ -1,11 +1,12 @@
+#include "core/structs.h"
 namespace core
 {
     class DeviceHandler
     {
         public:
             DeviceHandler() = delete;
-            static void find_real_device();
-            static void create_virtual_dev();
+            static void find_devices();
+            static void create_virtual_dev(core::Device device_to_remap);
 
         private:
     };

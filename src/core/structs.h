@@ -1,40 +1,44 @@
 #pragma once
 #include <unordered_map>
 #include <unordered_set>
-// #include <vector>
+#include <vector>
 namespace core
 {
     struct Remaps
     {
-            std::unordered_map<int, int> remaps;
+            std::unordered_map<int, int> remaps; // from_key : to_key
             std::unordered_set<int> from_keys;
             std::unordered_set<int> to_keys;
-            // std::vector<std::unordered_map<std::string, std::unordered_map<std::string, std::string>>> remaps;
     };
-    inline Remaps remaps;
-
-    struct RealDevice
-    {
-            struct libevdev *dev = nullptr;
-            struct libevdev_uinput *uidev = nullptr;
-    };
-    inline RealDevice real_device;
 
     struct VirtualDevice
     {
             struct libevdev *dev = nullptr;
             struct libevdev_uinput *uidev = nullptr;
     };
-    inline VirtualDevice virtual_device;
+    inline std::vector<core::VirtualDevice> all_virtual_devices;
+
+    struct Device
+    {
+            std::string name = "";
+            std::string devnode = "";
+
+            struct libevdev *dev = nullptr;
+            struct libevdev_uinput *uidev = nullptr;
+
+            struct core::Remaps remaps;
+            struct core::VirtualDevice *virtual_device = nullptr;
+    };
+    inline std::vector<core::Device> all_devices;
 
     struct Settings
     {
     };
-    inline Settings settings;
+    inline core::Settings settings;
 
     struct Args
     {
             bool tray = false;
     };
-    inline Args args;
+    inline core::Args args;
 } // namespace core

@@ -1,3 +1,4 @@
+#include "core/structs.h"
 namespace core
 {
     class Remapper
@@ -5,7 +6,7 @@ namespace core
         public:
             Remapper() = delete;
             static void setup_remapping();
-            static void remap();
+            static void remap(core::Device device_to_remap);
 
         private:
     };

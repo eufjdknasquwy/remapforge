@@ -6,55 +6,83 @@
 #include <iostream>
 #include <libevdev/libevdev.h>
 #include <nlohmann/json.hpp>
+#include <string>
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 void core::ConfigLoader::load_json(json &json_config, const std::string &path)
 {
     std::ifstream config_file;
     config_file.open(path);
-    if (!config_file.is_open()) throw std::runtime_error("Failed openning config");
+    if (!config_file.is_open()) throw std::runtime_error("Failed to open config");
     json_config = json::parse(config_file, nullptr, true, true);
 }
 void core::ConfigLoader::load_remaps()
 {
     core::ConfigLoader::ensure_config_exists();
 
-    json json_remaps;
-    load_json(json_remaps, core::get_home_dir() + "/.config/remapforge/remap.json");
+    const std::string config_dir = core::get_home_dir() + "/.config/remapforge/";
 
-    const auto remaps_entries = json_remaps["remaps"];
-    for (const auto &remap_entry : remaps_entries)
+    std::vector<std::string> devices;
+
+    for (const auto &entry : fs::directory_iterator(config_dir))
     {
-        const std::string from_key = remap_entry.value("from", "");
-        const std::string to_key = remap_entry.value("to", "");
+        if (entry.is_directory()) devices.push_back(entry.path().filename().string());
+    }
 
-        const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key.c_str());
-        const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key.c_str());
+    json json_remaps;
+    for (const std::string &device : devices)
+    {
+        json_remaps = nullptr;
+        load_json(json_remaps, config_dir + "config.json");
 
-        core::remaps.remaps[from_key_code] = to_key_code;
-        core::remaps.from_keys.insert(from_key_code);
-        core::remaps.to_keys.insert(to_key_code);
+        const auto &remaps_entries = json_remaps["remaps"];
+        for (const auto &remap_entry : remaps_entries)
+        {
+            const std::string from_key = remap_entry.value("from", "");
+            const std::string to_key = remap_entry.value("to", "");
+
+            const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key.c_str());
+            const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key.c_str());
+
+            for (auto &d : core::all_devices)
+            {
+                if (d.name == device)
+                {
+                    d.remaps.remaps[from_key_code] = to_key_code;
+                    d.remaps.from_keys.insert(from_key_code);
+                    d.remaps.to_keys.insert(to_key_code);
+                }
+            }
+        }
     }
 }
 void core::ConfigLoader::ensure_config_exists()
 {
-    const auto config_directory = core::get_home_dir() + "/.config/remapforge";
-    const auto config_file_path = config_directory + "/remap.json";
+    const std::string config_dir = core::get_home_dir() + "/.config/remapforge/";
 
-    if (!fs::exists(config_directory))
+    if (!fs::exists(config_dir))
     {
-        fs::create_directory(config_directory);
+        fs::create_directory(config_dir);
     }
-    if (!fs::exists(config_file_path))
+
+    std::string dev_config_dir = "";
+    for (const auto &dev : core::all_devices)
     {
-        std::ofstream config_file(config_file_path);
+        dev_config_dir = config_dir + dev.name;
 
-        if (!config_file.is_open())
+        if (!fs::exists(dev_config_dir)) fs::create_directory(dev_config_dir);
+
+        if (fs::is_empty(dev_config_dir))
         {
-            std::cerr << "Failed to create config file\n";
-            return;
-        }
+            std::ofstream config_file(dev_config_dir + "config.json");
 
-        config_file << "{\n}";
+            if (!config_file.is_open())
+            {
+                std::cerr << "Failed to create default config file for device " << dev.name << " \n";
+                return;
+            }
+
+            config_file << "{\n}";
+        }
     }
 }
