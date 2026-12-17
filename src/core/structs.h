@@ -33,6 +33,9 @@ namespace core
 
     struct Settings
     {
+            int window_width = 800;
+            int window_height = 550;
+            bool window_maximized = true;
     };
     inline core::Settings settings;
 

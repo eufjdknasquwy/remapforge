@@ -1,4 +1,6 @@
 #include "core/args_parser.h"
+#include "core/config_loader.h"
+#include "core/constants.h"
 #include "core/device_handler.h"
 #include "core/remapper.h"
 #include "ui/main_window.h"
@@ -6,10 +8,14 @@ int main(int argc, char *argv[])
 {
     core::ArgsParser::parse();
 
-    ui::MainWindow main_window;
+    auto app = Gtk::Application::create("org.example." + core::PROJECT_NAME_STRING);
 
     core::DeviceHandler::find_devices();
     core::Remapper::setup_remapping();
 
-    return 0;
+    ui::MainWindow main_window;
+    if (!core::args.tray) main_window.show();
+
+    app->hold();
+    return app->run();
 }

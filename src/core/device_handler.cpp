@@ -7,11 +7,10 @@
 #include <libudev.h>
 void core::DeviceHandler::find_devices()
 {
+    core::all_devices.clear();
+
     struct udev *udev = udev_new();
-    if (!udev)
-    {
-        std::cerr << "Failed to create udev context\n";
-    }
+    if (!udev) return;
 
     struct udev_enumerate *enumerate = udev_enumerate_new(udev);
     udev_enumerate_add_match_subsystem(enumerate, "input");
@@ -27,33 +26,72 @@ void core::DeviceHandler::find_devices()
 
         if (dev)
         {
+            const char *keyboard_property = udev_device_get_property_value(dev, "ID_INPUT_KEYBOARD");
+            const char *mouse_property = udev_device_get_property_value(dev, "ID_INPUT_MOUSE");
+
+            bool is_keyboard = (keyboard_property && std::string(keyboard_property) == "1");
+            bool is_mouse = (mouse_property && std::string(mouse_property) == "1");
+
+            if (!is_keyboard && !mouse_property)
+            {
+                udev_device_unref(dev);
+                continue;
+            }
+
             const char *devnode = udev_device_get_devnode(dev);
 
-            if (devnode && std::string(devnode).find("event") != std::string::npos)
+            if (devnode && strstr(devnode, "event"))
             {
-                struct udev_device *parent = udev_device_get_parent_with_subsystem_devtype(dev, "input", nullptr);
-                const char *devname = nullptr;
+                const char *name = udev_device_get_sysattr_value(dev, "name");
 
-                if (parent)
+                if (!name)
                 {
-                    devname = udev_device_get_sysattr_value(parent, "name");
+                    struct udev_device *parent = udev_device_get_parent_with_subsystem_devtype(dev, "input", nullptr);
+                    if (parent) name = udev_device_get_sysattr_value(parent, "name");
                 }
 
-                if (!devname)
+                if (name)
                 {
-                    devname = udev_device_get_sysattr_value(dev, "name");
-                }
+                    std::string name_str(name);
 
-                if (devname)
-                {
-                    core::Device device;
+                    bool is_mouse =
+                        (name_str.find("Mouse") != std::string::npos || name_str.find("mouse") != std::string::npos ||
+                         name_str.find("Touchpad") != std::string::npos);
 
-                    device.name = devname;
-                    device.devnode = devnode;
+                    bool is_keyboard = (name_str.find("Keyboard") != std::string::npos ||
+                                        name_str.find("keyboard") != std::string::npos);
 
-                    core::all_devices.push_back(device);
+                    if (!is_mouse && !is_keyboard)
+                    {
+                        udev_device_unref(dev);
+                        continue;
+                    }
+
+                    if (is_mouse || is_keyboard)
+                    {
+                        core::Device device;
+
+                        device.name = name;
+                        device.devnode = devnode;
+
+                        bool exists = false;
+                        for (const auto &d : core::all_devices)
+                        {
+                            if (d.devnode == device.devnode)
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+
+                        if (!exists)
+                        {
+                            core::all_devices.push_back(device);
+                        }
+                    }
                 }
             }
+
             udev_device_unref(dev);
         }
     }

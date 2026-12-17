@@ -1,4 +1,6 @@
 #include <nlohmann/json_fwd.hpp>
+#include <string>
+#include <vector>
 using json = nlohmann::json;
 // namespace fs = std::filesystem;
 namespace core
@@ -9,6 +11,8 @@ namespace core
             static void load_json(json &json_config, const std::string &path);
             static void load_remaps();
             static void ensure_config_exists();
+            static std::string sanitize_filename(const std::string &name);
+            static std::vector<std::string> get_configs(const std::string &device);
 
         private:
     };

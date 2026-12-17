@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(remapforge VERSION 0.1.0 LANGUAGES CXX)
+project(remapforge VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20) # c++ version
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,7 @@ include(GNUInstallDirs)
 find_package(PkgConfig REQUIRED)
 find_package(nlohmann_json REQUIRED)
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
-pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator3-0.1)
+pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator-glib)
 pkg_check_modules(EVDEV REQUIRED IMPORTED_TARGET libevdev)
 pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET libudev)
 
@@ -28,6 +28,7 @@ set(SOURCES
     src/ui/main_window.cpp
 
     src/utils/logger.cpp
+    src/utils/ui_helper.cpp
 )
 
 # executable

@@ -1,6 +1,7 @@
 #include "core/config_loader.h"
 #include "core/constants.h"
 #include "core/structs.h"
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -11,16 +12,23 @@ using json = nlohmann::json;
 namespace fs = std::filesystem;
 void core::ConfigLoader::load_json(json &json_config, const std::string &path)
 {
-    std::ifstream config_file;
-    config_file.open(path);
-    if (!config_file.is_open()) throw std::runtime_error("Failed to open config");
-    json_config = json::parse(config_file, nullptr, true, true);
+    try
+    {
+        std::ifstream config_file{path};
+        if (!config_file.is_open()) throw std::runtime_error("Failed to open config");
+        json_config = json::parse(config_file, nullptr, true, true);
+    }
+    catch (std::exception &e)
+    {
+        std::cout << "Failed to load JSON: " << std::endl;
+        std::cout << "Message: " << e.what() << std::endl;
+    }
 }
 void core::ConfigLoader::load_remaps()
 {
     core::ConfigLoader::ensure_config_exists();
 
-    const std::string config_dir = core::get_home_dir() + "/.config/remapforge/";
+    const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
 
     std::vector<std::string> devices;
 
@@ -33,7 +41,7 @@ void core::ConfigLoader::load_remaps()
     for (const std::string &device : devices)
     {
         json_remaps = nullptr;
-        load_json(json_remaps, config_dir + "config.json");
+        load_json(json_remaps, config_dir + sanitize_filename(device) + "/config.json");
 
         const auto &remaps_entries = json_remaps["remaps"];
         for (const auto &remap_entry : remaps_entries)
@@ -46,7 +54,7 @@ void core::ConfigLoader::load_remaps()
 
             for (auto &d : core::all_devices)
             {
-                if (d.name == device)
+                if (sanitize_filename(d.name) == device)
                 {
                     d.remaps.remaps[from_key_code] = to_key_code;
                     d.remaps.from_keys.insert(from_key_code);
@@ -58,23 +66,23 @@ void core::ConfigLoader::load_remaps()
 }
 void core::ConfigLoader::ensure_config_exists()
 {
-    const std::string config_dir = core::get_home_dir() + "/.config/remapforge/";
+    const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
 
     if (!fs::exists(config_dir))
     {
         fs::create_directory(config_dir);
     }
-
     std::string dev_config_dir = "";
     for (const auto &dev : core::all_devices)
     {
-        dev_config_dir = config_dir + dev.name;
+        std::string safe_dev_name = sanitize_filename(dev.name);
+        dev_config_dir = config_dir + safe_dev_name;
 
         if (!fs::exists(dev_config_dir)) fs::create_directory(dev_config_dir);
 
         if (fs::is_empty(dev_config_dir))
         {
-            std::ofstream config_file(dev_config_dir + "config.json");
+            std::ofstream config_file(dev_config_dir + "/config.json");
 
             if (!config_file.is_open())
             {
@@ -82,7 +90,53 @@ void core::ConfigLoader::ensure_config_exists()
                 return;
             }
 
-            config_file << "{\n}";
+            std::string text = "{\n\t\"remaps\":\n\t[\n\t\t{ \"from\": \"BTN_LEFT\", \"to\": \"BTN_RIGHT\" }\n\t]\n}";
+            config_file << text;
+            // config_file << "{\n}";
         }
     }
+}
+std::string core::ConfigLoader::sanitize_filename(const std::string &name)
+{
+    std::string safe_name = name;
+
+    for (char &c : safe_name)
+    {
+        if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|')
+        {
+            c = '_';
+        }
+    }
+
+    safe_name.erase(safe_name.begin(), std::find_if(safe_name.begin(), safe_name.end(),
+                                                    [](unsigned char ch) { return !std::isspace(ch); }));
+    safe_name.erase(
+        std::find_if(safe_name.rbegin(), safe_name.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(),
+        safe_name.end());
+
+    return safe_name;
+}
+std::vector<std::string> core::ConfigLoader::get_configs(const std::string &device)
+{
+    const std::string config_dir =
+        core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" + sanitize_filename(device);
+
+    std::vector<std::string> configs;
+
+    std::string config_file_name = "";
+    for (const auto &entry : fs::directory_iterator(config_dir))
+    {
+        config_file_name = "";
+        if (entry.is_regular_file())
+        {
+            config_file_name = entry.path().filename().string();
+
+            if (config_file_name.find(".json") != std::string::npos)
+                config_file_name.erase(config_file_name.length() - 5); // remove ".json"
+
+            configs.push_back(config_file_name);
+        }
+    }
+
+    return configs;
 }
