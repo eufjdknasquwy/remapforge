@@ -5,8 +5,9 @@ namespace core
     {
         public:
             DeviceHandler() = delete;
+
             static void find_devices();
-            static void create_virtual_dev(core::Device device_to_remap);
+            static void create_virtual_dev(core::Device &remapping_device);
 
         private:
     };

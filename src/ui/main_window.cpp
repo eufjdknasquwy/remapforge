@@ -1,9 +1,12 @@
 #include "ui/main_window.h"
 #include "core/config_loader.h"
+#include "core/remapper.h"
 #include "core/structs.h"
 #include "utils/ui_helper.h"
+#include <functional>
 #include <gtkmm.h>
-#include <gtkmm/enums.h>
+#include <gtkmm/listboxrow.h>
+#include <thread>
 void ui::MainWindow::hide()
 {
     m_window->hide();
@@ -15,7 +18,7 @@ void ui::MainWindow::show()
 ui::MainWindow::MainWindow()
 {
     m_window = std::make_unique<Gtk::Window>();
-    m_window->set_title(window_title_text);
+    m_window->set_title(m_window_title);
 
     m_window->set_default_size(core::settings.window_width, core::settings.window_height);
     if (core::settings.window_maximized) m_window->maximize();
@@ -30,56 +33,69 @@ ui::MainWindow::MainWindow()
         false);
 
     m_notebook = Gtk::manage(new Gtk::Notebook());
-    // m_notebook->signal_switch_page().connect([]() {});
     // m_notebook->set_show_tabs(false);
     m_window->set_child(*m_notebook);
 
-    Gtk::Label *title = Gtk::manage(new Gtk::Label(window_title_text));
+    Gtk::Label *title = Gtk::manage(new Gtk::Label(m_window_title));
     m_header_bar = Gtk::manage(new Gtk::HeaderBar());
     m_header_bar->set_title_widget(*title);
     m_header_bar->set_show_title_buttons(true);
     m_window->set_titlebar(*m_header_bar);
 
-    create_main_menu();
+    create_ui();
 }
-void ui::MainWindow::create_main_menu()
+void ui::MainWindow::create_ui()
 {
-    const auto create_box = [this](Gtk::Box *&box, Gtk::Orientation orientation, const int spacing)
-    { box = Gtk::manage(new Gtk::Box(orientation, spacing)); };
+    const auto create_box = [](Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
+                               std::function<void()> post_creation_function = {})
+    {
+        box = Gtk::manage(new Gtk::Box(orientation, spacing));
+        box->set_margin(margin);
+        if (post_creation_function) post_creation_function();
+    };
 
-    constexpr auto horizontal = Gtk::Orientation::HORIZONTAL;
-    constexpr auto vertical = Gtk::Orientation::VERTICAL;
+    constexpr auto H = Gtk::Orientation::HORIZONTAL;
+    constexpr auto V = Gtk::Orientation::VERTICAL;
 
-    create_box(m_main_menu_page, horizontal, DEFAULT_SPACING);
-    create_box(m_device_configs_page, horizontal, DEFAULT_SPACING);
-    create_box(m_device_configuration_page, vertical, DEFAULT_SPACING);
+    create_box(m_main_menu_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+    create_box(m_device_configs_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+    create_box(m_device_configuration_page, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING);
 
-    create_box(m_device_configuration_top_box, horizontal, DEFAULT_SPACING);
-    create_box(m_device_configuration_bottom_box, horizontal, DEFAULT_SPACING);
-    create_box(m_device_configuration_left_box, horizontal, DEFAULT_SPACING);
-    create_box(m_device_configuration_right_box, horizontal, DEFAULT_SPACING);
+    create_box(dcpage.top_box, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING,
+               [this]() { dcpage.top_box->set_halign(Gtk::Align::CENTER); });
 
-    m_device_configuration_top_box->set_halign(Gtk::Align::CENTER);
+    create_box(dcpage.top_ctrl_button_box, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+
+    create_box(dcpage.bottom_box, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
+               [this]() { dcpage.bottom_box->set_homogeneous(true); });
+
+    create_box(dcpage.bottom_left_ctrl_buttons, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
+               [this]() { dcpage.bottom_left_ctrl_buttons->set_halign(Gtk::Align::CENTER); });
+
+    create_box(dcpage.bottom_left_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
+               [this]() { dcpage.bottom_left_box->set_hexpand(true); });
+
+    create_box(dcpage.bottom_right_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
+               [this]() { dcpage.bottom_right_box->set_hexpand(true); });
 
     fill_main_menu_page();
 
-    m_notebook->append_page(*m_main_menu_page, *Gtk::manage(new Gtk::Label("Main menu")));
-    m_notebook->append_page(*m_device_configs_page, *Gtk::manage(new Gtk::Label("Available configurations")));
-    m_notebook->append_page(*m_device_configuration_page, *Gtk::manage(new Gtk::Label("Configuration")));
+    m_notebook->append_page(*m_main_menu_page, *Gtk::manage(new Gtk::Label(MAIN_MENU_NOTEBOOK_LABEL)));
+    m_notebook->append_page(*m_device_configs_page, *Gtk::manage(new Gtk::Label(CONFIGURATIONS_NOTEBOOK_LABEL)));
+    m_notebook->append_page(*m_device_configuration_page, *Gtk::manage(new Gtk::Label(CONFIGURATION_NOTEBOOK_LABEL)));
 }
 void ui::MainWindow::fill_main_menu_page()
 {
-    for (const auto &dev : core::all_devices)
+    for (auto &dev : core::all_devices)
     {
         Gtk::Button *device_button = Gtk::manage(new Gtk::Button());
 
         Gtk::Box *button_box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
-        button_box->set_margin(10);
 
-        std::string icon_name = "input-mouse";
-        if (dev.name.find("Keyboard") != std::string::npos)
+        std::string icon_name = DEFAULT_MOUSE_ICON;
+        if (dev.name.find("Keyboard") != std::string::npos || dev.name.find("keyboard") != std::string::npos)
         {
-            icon_name = "input-keyboard";
+            icon_name = DEFAULT_KEYBOARD_ICON;
         }
 
         Gtk::Image *icon = Gtk::manage(new Gtk::Image());
@@ -102,24 +118,24 @@ void ui::MainWindow::fill_main_menu_page()
         device_button->set_vexpand(false);
 
         device_button->signal_clicked().connect(
-            [this, dev]()
+            [this, &dev]()
             {
                 utils::UIHelper::clear_box(m_device_configs_page);
 
-                m_current_dev = dev;
+                m_current_dev = &dev;
 
                 fill_device_configs_page();
 
                 m_notebook->set_current_page(DEVICE_CONFIGS_PAGE);
             });
 
-        m_device_buttons.push_back(device_button);
+        m_main_menu_device_buttons.push_back(device_button);
         m_main_menu_page->append(*device_button);
     }
 }
 void ui::MainWindow::fill_device_configs_page()
 {
-    const std::vector<std::string> &configs = core::ConfigLoader::get_configs(m_current_dev.name);
+    const std::vector<std::string> &configs = core::ConfigLoader::get_configs(m_current_dev->name);
 
     for (const std::string &config : configs)
     {
@@ -134,9 +150,11 @@ void ui::MainWindow::fill_device_configs_page()
         config_button->set_vexpand(false);
 
         config_button->signal_clicked().connect(
-            [this]()
+            [this, config]()
             {
                 utils::UIHelper::clear_box(m_device_configuration_page);
+
+                m_current_dev_config_name = config;
 
                 fill_device_configuration_page();
 
@@ -151,63 +169,138 @@ void ui::MainWindow::fill_device_configuration_page()
     fill_device_configuration_top_box();
     fill_device_configuration_bottom_box();
 
-    m_device_configuration_page->append(*m_device_configuration_top_box);
-    m_device_configuration_page->append(*m_device_configuration_bottom_box);
+    m_device_configuration_page->append(*dcpage.top_box);
+    m_device_configuration_page->append(*dcpage.bottom_box);
 }
 void ui::MainWindow::fill_device_configuration_top_box()
 {
     constexpr Gtk::Align halign = Gtk::Align::CENTER;
     constexpr Gtk::Align valign = Gtk::Align::START;
 
-    const auto create_button = [this, halign, valign](const std::string &label, const std::string &icon)
-    {
-        Gtk::Button *button = Gtk::manage(new Gtk::Button());
+    Gtk::Label *config_label = Gtk::manage(new Gtk::Label());
+    const std::string config_label_text = "<b>" + m_current_dev->name + " / " + m_current_dev_config_name + "</b>";
+    config_label->set_markup(config_label_text);
+    config_label->set_halign(halign);
+    config_label->set_valign(valign);
 
-        Gtk::Box *button_box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
+    dcpage.top_box->append(*config_label);
 
-        Gtk::Image *button_icon = Gtk::manage(new Gtk::Image());
-        button_icon->set_from_icon_name(icon);
-        button_icon->set_pixel_size(DEFAULT_DEVICE_CONFIG_ICONS_SIZE);
+    dcpage.top_apply_button = create_ctrl_button(
+        DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
+        [this]()
+        {
+            core::Remapper::setup_remapping(*m_current_dev);
 
-        button_box->append(*button_icon);
+            dcpage.top_apply_button->set_sensitive(false);
+            dcpage.top_stop_button->set_sensitive(true);
 
-        Gtk::Label *button_label = Gtk::manage(new Gtk::Label(label));
-        button_label->set_halign(Gtk::Align::START);
-        button_box->append(*button_label);
+            std::thread([this]() { core::Remapper::start_remapping(*m_current_dev); }).detach();
+        });
 
-        button->set_child(*button_box);
+    dcpage.top_stop_button = create_ctrl_button(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign, valign,
+                                                dcpage.top_ctrl_button_box,
+                                                [this]()
+                                                {
+                                                    core::Remapper::stop_remapping(*m_current_dev);
+                                                    dcpage.top_stop_button->set_sensitive(false);
+                                                    dcpage.top_apply_button->set_sensitive(true);
+                                                });
 
-        button->set_halign(halign);
-        button->set_valign(valign);
-
-        m_device_configuration_top_box->append(*button);
-    };
-
-    create_button("Apply", "media-playback-start");
-    create_button("Stop", "media-playback-stop");
-    create_button("Delete", "edit-delete");
+    dcpage.top_box->append(*dcpage.top_ctrl_button_box);
 }
 void ui::MainWindow::fill_device_configuration_bottom_box()
 {
-    fill_device_configuration_left_box();
-    fill_device_configuration_right_box();
+    fill_device_configuration_bottom_left_box();
+    fill_device_configuration_bottom_right_box();
 
-    m_device_configuration_bottom_box->append(*m_device_configuration_left_box);
-    m_device_configuration_bottom_box->append(*m_device_configuration_right_box);
+    dcpage.bottom_box->append(*dcpage.bottom_left_box);
+    dcpage.bottom_box->append(*dcpage.bottom_right_box);
 }
-void ui::MainWindow::fill_device_configuration_left_box()
+void ui::MainWindow::fill_device_configuration_bottom_left_box()
 {
-    for (const auto &[from_key, to_key] : m_current_dev.remaps.remaps)
+    constexpr auto halign = Gtk::Align::CENTER;
+    constexpr auto valign = Gtk::Align::START;
+
+    Gtk::Label *input_label = Gtk::manage(new Gtk::Label());
+    input_label->set_markup("<b>Input</b>");
+    input_label->set_halign(halign);
+    input_label->set_valign(valign);
+
+    dcpage.bottom_left_box->append(*input_label);
+
+    dcpage.bottom_left_add_button = create_ctrl_button(DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign, valign,
+                                                       dcpage.bottom_left_ctrl_buttons, []() {});
+
+    dcpage.bottom_left_record_button = create_ctrl_button(DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign,
+                                                          valign, dcpage.bottom_left_ctrl_buttons, []() {});
+
+    dcpage.bottom_left_box->append(*dcpage.bottom_left_ctrl_buttons);
+
+    dcpage.bottom_left_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+    dcpage.bottom_left_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
+
+    dcpage.bottom_left_listbox = Gtk::manage(new Gtk::ListBox());
+    dcpage.bottom_left_listbox->set_selection_mode(Gtk::SelectionMode::SINGLE);
+
+    dcpage.bottom_left_scroll->set_child(*dcpage.bottom_left_listbox);
+
+    for (const auto remap : m_current_dev->remaps)
     {
-        std::string from_key_name = libevdev_event_code_get_name(EV_KEY, from_key);
-        std::string to_key_name = libevdev_event_code_get_name(EV_KEY, to_key);
-        std::string button_label = from_key_name + " - " + to_key_name;
+        if (remap.config_name != m_current_dev_config_name) continue;
 
-        Gtk::Button *button = Gtk::manage(new Gtk::Button(button_label));
+        Gtk::Label *label = Gtk::manage(new Gtk::Label(remap.remap_name));
+        label->set_hexpand(true);
 
-        m_device_configuration_left_box->append(*button);
+        Gtk::Box *box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
+        box->set_margin(DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN);
+        box->append(*label);
+
+        Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
+        row->set_child(*box);
+
+        dcpage.bottom_left_listbox->append(*row);
     }
+
+    dcpage.bottom_left_box->append(*dcpage.bottom_left_scroll);
 }
-void ui::MainWindow::fill_device_configuration_right_box()
+void ui::MainWindow::fill_device_configuration_bottom_right_box()
 {
+    constexpr Gtk::Align halign = Gtk::Align::CENTER;
+    constexpr Gtk::Align valign = Gtk::Align::START;
+
+    Gtk::Label *output_label = Gtk::manage(new Gtk::Label());
+    output_label->set_markup("<b>Output</b>");
+    output_label->set_halign(halign);
+    output_label->set_valign(valign);
+
+    dcpage.bottom_right_box->append(*output_label);
+}
+Gtk::Button *ui::MainWindow::create_ctrl_button(const std::string &label, const std::string &icon,
+                                                const Gtk::Align halign, const Gtk::Align valign, Gtk::Box *&box,
+                                                std::function<void()> on_clicked)
+{
+    Gtk::Button *button = Gtk::manage(new Gtk::Button());
+
+    Gtk::Box *button_box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
+
+    Gtk::Image *button_icon = Gtk::manage(new Gtk::Image());
+    button_icon->set_from_icon_name(icon);
+    button_icon->set_pixel_size(DEFAULT_DEVICE_CONFIG_ICONS_SIZE);
+
+    button_box->append(*button_icon);
+
+    Gtk::Label *button_label = Gtk::manage(new Gtk::Label(label));
+    button_label->set_halign(Gtk::Align::START);
+    button_box->append(*button_label);
+
+    button->set_child(*button_box);
+
+    button->set_halign(halign);
+    button->set_valign(valign);
+
+    button->signal_clicked().connect(on_clicked);
+
+    box->append(*button);
+
+    return button;
 }

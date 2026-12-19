@@ -8,31 +8,40 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
 #include <unistd.h>
-void core::Remapper::setup_remapping()
+bool core::Remapper::s_is_remapping{false};
+void core::Remapper::setup_remapping(core::Device &dev)
 {
-    core::ConfigLoader::load_remaps();
+    core::DeviceHandler::create_virtual_dev(dev);
+    s_is_remapping = true;
 }
-void core::Remapper::remap(core::Device device_to_remap)
+void core::Remapper::start_remapping(core::Device &dev)
 {
-    libevdev_grab(device_to_remap.dev, LIBEVDEV_GRAB);
-    std::cout << "Device " << device_to_remap.name << " is grabbed\n";
+    libevdev_grab(dev.dev, LIBEVDEV_GRAB);
+    std::cout << "Grabbed device " << dev.name << "\n";
 
     struct input_event ev;
-    while (true)
+    while (s_is_remapping)
     {
-        libevdev_next_event(device_to_remap.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
+        libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
 
         if (ev.type == EV_KEY)
         {
             std::cout << "Key " << libevdev_event_code_get_name(EV_KEY, ev.code) << " value: " << ev.value << "\n";
         }
 
-        if (device_to_remap.remaps.from_keys.contains(ev.code))
+        if (dev.all_remaps.all_from_keys.contains(ev.code))
         {
-            const int remapped_key = device_to_remap.remaps.remaps[ev.code];
+            const int remapped_key = dev.all_remaps.all_remaps[ev.code];
             ev.code = remapped_key;
         }
 
-        libevdev_uinput_write_event(device_to_remap.virtual_device->uidev, ev.type, ev.code, ev.value);
+        libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, ev.code, ev.value);
     }
+
+    libevdev_grab(dev.dev, LIBEVDEV_UNGRAB);
+    std::cout << "Ungrabbed device " << dev.name << "\n";
+}
+void core::Remapper::stop_remapping(core::Device &dev)
+{
+    s_is_remapping = false;
 }

@@ -74,6 +74,16 @@ void core::DeviceHandler::find_devices()
                         device.name = name;
                         device.devnode = devnode;
 
+                        int fd = open(devnode, O_RDONLY);
+                        if (fd >= 0)
+                        {
+                            struct libevdev *evdev = nullptr;
+                            if (libevdev_new_from_fd(fd, &evdev) == 0)
+                            {
+                                device.dev = evdev;
+                            }
+                        }
+
                         bool exists = false;
                         for (const auto &d : core::all_devices)
                         {
@@ -99,9 +109,9 @@ void core::DeviceHandler::find_devices()
     udev_enumerate_unref(enumerate);
     udev_unref(udev);
 }
-void core::DeviceHandler::create_virtual_dev(core::Device device_to_remap)
+void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 {
-    core::VirtualDevice virtual_device;
+    std::shared_ptr<struct core::VirtualDevice> virtual_device = std::make_shared<struct core::VirtualDevice>();
 
     struct libevdev *dev = libevdev_new();
 
@@ -129,10 +139,10 @@ void core::DeviceHandler::create_virtual_dev(core::Device device_to_remap)
 
     std::cout << "Virtual input device is created: " << libevdev_get_name(dev) << "\n";
 
-    device_to_remap.virtual_device = &virtual_device;
+    virtual_device->dev = dev;
+    virtual_device->uidev = uidev;
 
-    virtual_device.dev = dev;
-    virtual_device.uidev = uidev;
+    remapping_device.virtual_device = virtual_device;
 
-    all_virtual_devices.push_back(virtual_device);
+    all_virtual_devices.push_back(*virtual_device.get());
 }

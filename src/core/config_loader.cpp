@@ -34,7 +34,10 @@ void core::ConfigLoader::load_remaps()
 
     for (const auto &entry : fs::directory_iterator(config_dir))
     {
-        if (entry.is_directory()) devices.push_back(entry.path().filename().string());
+        if (entry.is_directory())
+        {
+            devices.push_back(entry.path().filename().string());
+        }
     }
 
     json json_remaps;
@@ -46,20 +49,29 @@ void core::ConfigLoader::load_remaps()
         const auto &remaps_entries = json_remaps["remaps"];
         for (const auto &remap_entry : remaps_entries)
         {
-            const std::string from_key = remap_entry.value("from", "");
-            const std::string to_key = remap_entry.value("to", "");
+            const std::string from_key_string = remap_entry.value("from", "");
+            const std::string to_key_string = remap_entry.value("to", "");
 
-            const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key.c_str());
-            const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key.c_str());
+            const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key_string.c_str());
+            const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key_string.c_str());
 
             for (auto &d : core::all_devices)
             {
-                if (sanitize_filename(d.name) == device)
-                {
-                    d.remaps.remaps[from_key_code] = to_key_code;
-                    d.remaps.from_keys.insert(from_key_code);
-                    d.remaps.to_keys.insert(to_key_code);
-                }
+                if (sanitize_filename(d.name) != device) continue;
+
+                d.all_remaps.all_remaps[from_key_code] = to_key_code;
+                d.all_remaps.all_from_keys.insert(from_key_code);
+                d.all_remaps.all_to_keys.insert(to_key_code);
+
+                core::Remap remap;
+
+                remap.config_name = "config";
+                remap.remap_name = from_key_string;
+
+                remap.from_key.insert(from_key_code);
+                remap.to_key.insert(to_key_code);
+
+                d.remaps.push_back(remap);
             }
         }
     }
@@ -68,10 +80,8 @@ void core::ConfigLoader::ensure_config_exists()
 {
     const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
 
-    if (!fs::exists(config_dir))
-    {
-        fs::create_directory(config_dir);
-    }
+    if (!fs::exists(config_dir)) fs::create_directory(config_dir);
+
     std::string dev_config_dir = "";
     for (const auto &dev : core::all_devices)
     {
@@ -92,7 +102,6 @@ void core::ConfigLoader::ensure_config_exists()
 
             std::string text = "{\n\t\"remaps\":\n\t[\n\t\t{ \"from\": \"BTN_LEFT\", \"to\": \"BTN_RIGHT\" }\n\t]\n}";
             config_file << text;
-            // config_file << "{\n}";
         }
     }
 }
@@ -126,16 +135,14 @@ std::vector<std::string> core::ConfigLoader::get_configs(const std::string &devi
     std::string config_file_name = "";
     for (const auto &entry : fs::directory_iterator(config_dir))
     {
-        config_file_name = "";
-        if (entry.is_regular_file())
-        {
-            config_file_name = entry.path().filename().string();
+        if (!entry.is_regular_file()) continue;
 
-            if (config_file_name.find(".json") != std::string::npos)
-                config_file_name.erase(config_file_name.length() - 5); // remove ".json"
+        config_file_name = entry.path().filename().string();
 
-            configs.push_back(config_file_name);
-        }
+        if (config_file_name.find(".json") != std::string::npos)   // find only .json files
+            config_file_name.erase(config_file_name.length() - 5); // remove ".json"
+
+        configs.push_back(config_file_name);
     }
 
     return configs;
