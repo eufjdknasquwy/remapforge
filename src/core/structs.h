@@ -8,17 +8,26 @@ namespace core
 {
     struct Remaps
     {
-            std::unordered_map<int, int> all_remaps; // from_key : to_key
-            std::unordered_set<int> all_from_keys;
-            std::unordered_set<int> all_to_keys;
+            std::unordered_map<std::string, std::string> all_remap_strings; // from_key : to_key (strings)
+            std::unordered_map<int, int> all_remap_codes;                   // from_key : to_key (evdev codes)
+
+            std::unordered_set<std::string> all_input_strings;
+            std::unordered_set<std::string> all_output_strings;
+
+            std::unordered_set<int> all_input_codes;
+            std::unordered_set<int> all_output_codes;
     };
 
     struct Remap
     {
             std::string config_name = ""; // name of a config
             std::string remap_name = "";  // name of a remap
-            std::unordered_set<int> from_key;
-            std::unordered_set<int> to_key;
+
+            std::string input_string = "";
+            std::string output_string = "";
+
+            std::unordered_set<int> input_code;
+            std::unordered_set<int> output_code;
     };
 
     struct VirtualDevice

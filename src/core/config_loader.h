@@ -18,5 +18,6 @@ namespace core
             static void export_remaps(core::Remaps remaps);
 
         private:
+            static std::string load_default_config();
     };
 } // namespace core

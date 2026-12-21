@@ -29,9 +29,9 @@ void core::Remapper::start_remapping(core::Device &dev)
             std::cout << "Key " << libevdev_event_code_get_name(EV_KEY, ev.code) << " value: " << ev.value << "\n";
         }
 
-        if (dev.all_remaps.all_from_keys.contains(ev.code))
+        if (dev.all_remaps.all_input_codes.contains(ev.code))
         {
-            const int remapped_key = dev.all_remaps.all_remaps[ev.code];
+            const int remapped_key = dev.all_remaps.all_remap_codes[ev.code];
             ev.code = remapped_key;
         }
 

@@ -4,6 +4,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <giomm.h>
 #include <iostream>
 #include <libevdev/libevdev.h>
 #include <nlohmann/json.hpp>
@@ -46,30 +47,49 @@ void core::ConfigLoader::load_remaps()
         json_remaps = nullptr;
         load_json(json_remaps, config_dir + sanitize_filename(device) + "/config.json");
 
-        const auto &remaps_entries = json_remaps["remaps"];
-        for (const auto &remap_entry : remaps_entries)
+        // const auto &remaps_entries = json_remaps["remaps"];
+        // for (const auto &remap_entry : remaps_entries)
+        for (const auto &remap_entry : json_remaps)
         {
-            const std::string from_key_string = remap_entry.value("from", "");
-            const std::string to_key_string = remap_entry.value("to", "");
+            // const std::string from_key_string = remap_entry.value("from", "");
+            // const std::string to_key_string = remap_entry.value("to", "");
+            //
+            // const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key_string.c_str());
+            // const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key_string.c_str());
 
-            const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key_string.c_str());
-            const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key_string.c_str());
+            const std::string remap_name_string = remap_entry.value("name", "");
+            const std::string input_string = remap_entry.value("input", "");
+            const std::string output_string = remap_entry.value("output", "");
 
             for (auto &d : core::all_devices)
             {
                 if (sanitize_filename(d.name) != device) continue;
 
-                d.all_remaps.all_remaps[from_key_code] = to_key_code;
-                d.all_remaps.all_from_keys.insert(from_key_code);
-                d.all_remaps.all_to_keys.insert(to_key_code);
+                // d.all_remaps.all_remaps[from_key_code] = to_key_code;
+                // d.all_remaps.all_from_keys.insert(from_key_code);
+                // d.all_remaps.all_to_keys.insert(to_key_code);
+                //
+                // core::Remap remap;
+                //
+                // remap.config_name = "config";
+                // remap.remap_name = from_key_string;
+                //
+                // remap.from_key.insert(from_key_code);
+                // remap.to_key.insert(to_key_code);
+                //
+                // d.remaps.push_back(remap);
+
+                d.all_remaps.all_remap_strings[input_string] = output_string;
+                d.all_remaps.all_input_strings.insert(input_string);
+                d.all_remaps.all_output_strings.insert(output_string);
 
                 core::Remap remap;
 
                 remap.config_name = "config";
-                remap.remap_name = from_key_string;
+                remap.remap_name = remap_name_string;
 
-                remap.from_key.insert(from_key_code);
-                remap.to_key.insert(to_key_code);
+                remap.input_string = input_string;
+                remap.output_string = output_string;
 
                 d.remaps.push_back(remap);
             }
@@ -100,7 +120,9 @@ void core::ConfigLoader::ensure_config_exists()
                 return;
             }
 
-            std::string text = "{\n\t\"remaps\":\n\t[\n\t\t{ \"from\": \"BTN_LEFT\", \"to\": \"BTN_RIGHT\" }\n\t]\n}";
+            // std::string text = "{\n\t\"remaps\":\n\t[\n\t\t{ \"from\": \"BTN_LEFT\", \"to\": \"BTN_RIGHT\"
+            // }\n\t]\n}";
+            std::string text = load_default_config();
             config_file << text;
         }
     }
@@ -146,4 +168,24 @@ std::vector<std::string> core::ConfigLoader::get_configs(const std::string &devi
     }
 
     return configs;
+}
+std::string core::ConfigLoader::load_default_config()
+{
+    GError *error = nullptr;
+    GBytes *bytes = g_resources_lookup_data(core::DEFAULT_CONFIG_PATH, G_RESOURCE_LOOKUP_FLAGS_NONE, &error);
+
+    if (error)
+    {
+        g_error_free(error);
+        return "";
+    }
+
+    if (!bytes) return "";
+
+    gsize size;
+    gconstpointer data = g_bytes_get_data(bytes, &size);
+    std::string result(static_cast<const char *>(data), size);
+
+    g_bytes_unref(bytes);
+    return result;
 }
