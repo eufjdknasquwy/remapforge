@@ -47,16 +47,8 @@ void core::ConfigLoader::load_remaps()
         json_remaps = nullptr;
         load_json(json_remaps, config_dir + sanitize_filename(device) + "/config.json");
 
-        // const auto &remaps_entries = json_remaps["remaps"];
-        // for (const auto &remap_entry : remaps_entries)
         for (const auto &remap_entry : json_remaps)
         {
-            // const std::string from_key_string = remap_entry.value("from", "");
-            // const std::string to_key_string = remap_entry.value("to", "");
-            //
-            // const int from_key_code = libevdev_event_code_from_name(EV_KEY, from_key_string.c_str());
-            // const int to_key_code = libevdev_event_code_from_name(EV_KEY, to_key_string.c_str());
-
             const std::string remap_name_string = remap_entry.value("name", "");
             const std::string input_string = remap_entry.value("input", "");
             const std::string output_string = remap_entry.value("output", "");
@@ -65,31 +57,28 @@ void core::ConfigLoader::load_remaps()
             {
                 if (sanitize_filename(d.name) != device) continue;
 
-                // d.all_remaps.all_remaps[from_key_code] = to_key_code;
-                // d.all_remaps.all_from_keys.insert(from_key_code);
-                // d.all_remaps.all_to_keys.insert(to_key_code);
-                //
-                // core::Remap remap;
-                //
-                // remap.config_name = "config";
-                // remap.remap_name = from_key_string;
-                //
-                // remap.from_key.insert(from_key_code);
-                // remap.to_key.insert(to_key_code);
-                //
-                // d.remaps.push_back(remap);
-
-                d.all_remaps.all_remap_strings[input_string] = output_string;
                 d.all_remaps.all_input_strings.insert(input_string);
                 d.all_remaps.all_output_strings.insert(output_string);
+                d.all_remaps.all_remap_strings[input_string] = output_string;
 
-                core::Remap remap;
+                struct core::MacroAction macro;
+
+                int input_code = libevdev_event_code_from_name(EV_KEY, input_string.c_str());
+
+                d.all_remaps.all_input_codes.insert(input_code);
+                d.all_remaps.all_output_codes.insert(macro);
+                d.all_remaps.all_remap_codes[input_code] = macro;
+
+                struct core::Remap remap;
 
                 remap.config_name = "config";
                 remap.remap_name = remap_name_string;
 
                 remap.input_string = input_string;
                 remap.output_string = output_string;
+
+                remap.input_code = input_code;
+                remap.output_code = macro;
 
                 d.remaps.push_back(remap);
             }

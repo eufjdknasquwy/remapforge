@@ -6,16 +6,49 @@
 #include <vector>
 namespace core
 {
+    struct MacroAction
+    {
+            std::vector<int> keys;
+            std::unordered_map<int, int> keys_to_repeats; // keys : times to repeat
+
+            int delay_ms = 0;
+
+            bool operator==(const struct core::MacroAction &other) const
+            {
+                return keys == other.keys && delay_ms == other.delay_ms;
+            }
+    };
+} // namespace core
+
+namespace std
+{
+    template <> struct hash<struct core::MacroAction>
+    {
+            std::size_t operator()(const struct core::MacroAction &a) const noexcept
+            {
+                std::size_t h = 0;
+                for (int k : a.keys)
+                {
+                    h ^= std::hash<int>{}(k) + 0x9e3779b9 + (h << 6) + (h >> 2);
+                }
+                h ^= std::hash<int>{}(a.delay_ms) + 0x9e3779b9 + (h << 6) + (h >> 2);
+                return h;
+            }
+    };
+} // namespace std
+
+namespace core
+{
     struct Remaps
     {
-            std::unordered_map<std::string, std::string> all_remap_strings; // from_key : to_key (strings)
-            std::unordered_map<int, int> all_remap_codes;                   // from_key : to_key (evdev codes)
+            std::unordered_map<std::string, std::string> all_remap_strings;    // input : output (strings)
+            std::unordered_map<int, struct core::MacroAction> all_remap_codes; // input : output (macros/scripts)
 
             std::unordered_set<std::string> all_input_strings;
             std::unordered_set<std::string> all_output_strings;
 
             std::unordered_set<int> all_input_codes;
-            std::unordered_set<int> all_output_codes;
+            std::unordered_set<struct core::MacroAction> all_output_codes;
     };
 
     struct Remap
@@ -26,8 +59,8 @@ namespace core
             std::string input_string = "";
             std::string output_string = "";
 
-            std::unordered_set<int> input_code;
-            std::unordered_set<int> output_code;
+            int input_code;
+            struct core::MacroAction output_code;
     };
 
     struct VirtualDevice

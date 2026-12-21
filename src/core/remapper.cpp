@@ -8,11 +8,12 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
 #include <unistd.h>
-bool core::Remapper::s_is_remapping{false};
+bool core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
     core::DeviceHandler::create_virtual_dev(dev);
-    s_is_remapping = true;
+    s_remapping_on = true;
+    // TODO: transform string output into evdev input codes
 }
 void core::Remapper::start_remapping(core::Device &dev)
 {
@@ -20,7 +21,7 @@ void core::Remapper::start_remapping(core::Device &dev)
     std::cout << "Grabbed device " << dev.name << "\n";
 
     struct input_event ev;
-    while (s_is_remapping)
+    while (s_remapping_on)
     {
         libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
 
@@ -43,5 +44,5 @@ void core::Remapper::start_remapping(core::Device &dev)
 }
 void core::Remapper::stop_remapping(core::Device &dev)
 {
-    s_is_remapping = false;
+    s_remapping_on = false;
 }

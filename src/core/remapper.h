@@ -11,6 +11,6 @@ namespace core
             static void stop_remapping(core::Device &dev);
 
         private:
-            static bool s_is_remapping; // toggles remapping
+            static bool s_remapping_on; // toggles remapping
     };
 } // namespace core
