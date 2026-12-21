@@ -54,8 +54,8 @@ void ui::MainWindow::create_ui()
         if (post_creation_function) post_creation_function();
     };
 
-    constexpr auto H = Gtk::Orientation::HORIZONTAL;
-    constexpr auto V = Gtk::Orientation::VERTICAL;
+    constexpr Gtk::Orientation H = Gtk::Orientation::HORIZONTAL;
+    constexpr Gtk::Orientation V = Gtk::Orientation::VERTICAL;
 
     create_box(m_main_menu_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
     create_box(m_device_configs_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
@@ -139,17 +139,8 @@ void ui::MainWindow::fill_device_configs_page()
 
     for (const std::string &config : configs)
     {
-        Gtk::Button *config_button = Gtk::manage(new Gtk::Button(config));
-
-        config_button->set_size_request(DEFAULT_DEVICE_CONFIG_WIDTH, DEFAULT_DEVICE_CONFIG_HEIGHT);
-
-        config_button->set_halign(Gtk::Align::START);
-        config_button->set_hexpand(false);
-
-        config_button->set_valign(Gtk::Align::START);
-        config_button->set_vexpand(false);
-
-        config_button->signal_clicked().connect(
+        Gtk::Button *config_button = create_button_with_icon(
+            config, DEFAULT_JSON_ICON, Gtk::Align::START, Gtk::Align::START, m_device_configs_page,
             [this, config]()
             {
                 utils::UIHelper::clear_box(m_device_configuration_page);
@@ -161,7 +152,17 @@ void ui::MainWindow::fill_device_configs_page()
                 m_notebook->set_current_page(DEVICE_CONFIGURATION_PAGE);
             });
 
-        m_device_configs_page->append(*config_button);
+        auto *button_box = config_button->get_child();
+
+        button_box->set_size_request(DEFAULT_DEVICE_CONFIG_WIDTH, DEFAULT_DEVICE_CONFIG_HEIGHT);
+
+        for (auto *child : button_box->get_children())
+        {
+            if (auto *image = dynamic_cast<Gtk::Image *>(child))
+            {
+                image->set_pixel_size(DEFAULT_DEVICE_BUTTON_ICONS_SIZE);
+            }
+        }
     }
 }
 void ui::MainWindow::fill_device_configuration_page()
@@ -185,7 +186,7 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_box->append(*config_label);
 
-    dcpage.top_apply_button = create_ctrl_button(
+    dcpage.top_apply_button = create_button_with_icon(
         DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]()
         {
@@ -197,29 +198,32 @@ void ui::MainWindow::fill_device_configuration_top_box()
             std::thread([this]() { core::Remapper::start_remapping(*m_current_dev); }).detach();
         });
 
-    dcpage.top_stop_button = create_ctrl_button(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign, valign,
-                                                dcpage.top_ctrl_button_box,
-                                                [this]()
-                                                {
-                                                    core::Remapper::stop_remapping(*m_current_dev);
-                                                    dcpage.top_stop_button->set_sensitive(false);
-                                                    dcpage.top_apply_button->set_sensitive(true);
-                                                });
+    dcpage.top_stop_button = create_button_with_icon(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign,
+                                                     valign, dcpage.top_ctrl_button_box,
+                                                     [this]()
+                                                     {
+                                                         core::Remapper::stop_remapping(*m_current_dev);
+                                                         dcpage.top_stop_button->set_sensitive(false);
+                                                         dcpage.top_apply_button->set_sensitive(true);
+                                                     });
+
+    dcpage.top_save_button = create_button_with_icon(DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign,
+                                                     valign, dcpage.top_ctrl_button_box, [this]() {});
 
     dcpage.top_box->append(*dcpage.top_ctrl_button_box);
 }
 void ui::MainWindow::fill_device_configuration_bottom_box()
 {
-    fill_device_configuration_bottom_left_box();
     fill_device_configuration_bottom_right_box();
+    fill_device_configuration_bottom_left_box();
 
     dcpage.bottom_box->append(*dcpage.bottom_left_box);
     dcpage.bottom_box->append(*dcpage.bottom_right_box);
 }
 void ui::MainWindow::fill_device_configuration_bottom_left_box()
 {
-    constexpr auto halign = Gtk::Align::CENTER;
-    constexpr auto valign = Gtk::Align::START;
+    constexpr Gtk::Align halign = Gtk::Align::CENTER;
+    constexpr Gtk::Align valign = Gtk::Align::START;
 
     Gtk::Label *input_label = Gtk::manage(new Gtk::Label());
     input_label->set_markup("<b>Input</b>");
@@ -228,16 +232,18 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
 
     dcpage.bottom_left_box->append(*input_label);
 
-    dcpage.bottom_left_add_button = create_ctrl_button(DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign, valign,
-                                                       dcpage.bottom_left_ctrl_buttons, []() {});
+    dcpage.selected_remap_input = Gtk::manage(new Gtk::Label());
 
-    dcpage.bottom_left_record_button = create_ctrl_button(DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign,
-                                                          valign, dcpage.bottom_left_ctrl_buttons, []() {});
+    dcpage.bottom_left_add_button = create_button_with_icon(DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign,
+                                                            valign, dcpage.bottom_left_ctrl_buttons, []() {});
 
-    dcpage.bottom_left_box->append(*dcpage.bottom_left_ctrl_buttons);
+    dcpage.bottom_left_record_button =
+        create_button_with_icon(DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign,
+                                dcpage.bottom_left_ctrl_buttons, []() {});
 
     dcpage.bottom_left_scroll = Gtk::manage(new Gtk::ScrolledWindow());
     dcpage.bottom_left_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
+    dcpage.bottom_left_scroll->set_vexpand(true);
 
     dcpage.bottom_left_listbox = Gtk::manage(new Gtk::ListBox());
     dcpage.bottom_left_listbox->set_selection_mode(Gtk::SelectionMode::SINGLE);
@@ -258,8 +264,32 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
         Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
         row->set_child(*box);
 
+        dcpage.bottom_left_listbox->signal_row_selected().connect(
+            [this](Gtk::ListBoxRow *)
+            {
+                dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
+
+                for (const auto &remap : m_current_dev->remaps)
+                {
+                    if (remap.remap_name == dcpage.selected_remap_name)
+                    {
+                        dcpage.selected_remap_input->set_label(remap.input_string);
+                        dcpage.bottom_right_textview_buffer->set_text(remap.output_string);
+                    }
+                }
+            });
+
         dcpage.bottom_left_listbox->append(*row);
     }
+
+    if (auto *first_row = dcpage.bottom_left_listbox->get_row_at_index(0))
+    {
+        dcpage.bottom_left_listbox->select_row(*first_row);
+    }
+
+    dcpage.bottom_left_box->append(*dcpage.selected_remap_input);
+
+    dcpage.bottom_left_box->append(*dcpage.bottom_left_ctrl_buttons);
 
     dcpage.bottom_left_box->append(*dcpage.bottom_left_scroll);
 }
@@ -274,10 +304,22 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
     output_label->set_valign(valign);
 
     dcpage.bottom_right_box->append(*output_label);
+
+    dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
+    dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();
+    dcpage.bottom_right_textview->set_wrap_mode(Gtk::WrapMode::WORD);
+
+    dcpage.bottom_right_scroll = Gtk::manage(new Gtk::ScrolledWindow());
+    dcpage.bottom_right_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
+    dcpage.bottom_right_scroll->set_vexpand(true);
+
+    dcpage.bottom_right_scroll->set_child(*dcpage.bottom_right_textview);
+
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_scroll);
 }
-Gtk::Button *ui::MainWindow::create_ctrl_button(const std::string &label, const std::string &icon,
-                                                const Gtk::Align halign, const Gtk::Align valign, Gtk::Box *&box,
-                                                std::function<void()> on_clicked)
+Gtk::Button *ui::MainWindow::create_button_with_icon(const std::string &label, const std::string &icon,
+                                                     const Gtk::Align halign, const Gtk::Align valign,
+                                                     Gtk::Box *&box_to_append, std::function<void()> on_click_cb)
 {
     Gtk::Button *button = Gtk::manage(new Gtk::Button());
 
@@ -298,9 +340,9 @@ Gtk::Button *ui::MainWindow::create_ctrl_button(const std::string &label, const 
     button->set_halign(halign);
     button->set_valign(valign);
 
-    button->signal_clicked().connect(on_clicked);
+    button->signal_clicked().connect(on_click_cb);
 
-    box->append(*button);
+    box_to_append->append(*button);
 
     return button;
 }

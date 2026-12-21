@@ -20,11 +20,11 @@ namespace ui
             static constexpr int DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN = 5;
 
             static constexpr int DEFAULT_DEVICE_BUTTON_ICONS_SIZE = 48;
-            static constexpr int DEFAULT_DEVICE_BUTTON_WIDTH = 200;
-            static constexpr int DEFAULT_DEVICE_BUTTON_HEIGHT = 120;
+            static constexpr int DEFAULT_DEVICE_BUTTON_WIDTH = 150;
+            static constexpr int DEFAULT_DEVICE_BUTTON_HEIGHT = 80;
 
             static constexpr int DEFAULT_DEVICE_CONFIG_WIDTH = 150;
-            static constexpr int DEFAULT_DEVICE_CONFIG_HEIGHT = 90;
+            static constexpr int DEFAULT_DEVICE_CONFIG_HEIGHT = 80;
 
             static constexpr int DEFAULT_DEVICE_CONFIG_ICONS_SIZE = 24;
 
@@ -32,18 +32,22 @@ namespace ui
             static constexpr const char *CONFIGURATIONS_NOTEBOOK_LABEL = "Available configurations";
             static constexpr const char *CONFIGURATION_NOTEBOOK_LABEL = "Configuration";
 
+            static constexpr const char *DEFAULT_JSON_ICON = "application-json";
+
             static constexpr const char *DEFAULT_MOUSE_ICON = "icon-mouse";
             static constexpr const char *DEFAULT_KEYBOARD_ICON = "icon-keyboard";
 
             static constexpr const char *DEFAULT_APPLY_REMAPS_LABEL = "Apply";
             static constexpr const char *DEFAULT_STOP_REMAPS_LABEL = "Stop";
-            static constexpr const char *DEFAULT_DELETE_CONFIG_LABEL = "Delete";
-            static constexpr const char *DEFAULT_ADD_REMAP_LABEL = "Add";
-            static constexpr const char *DEFAULT_RECORD_INPUT_LABEL = "Record";
+            static constexpr const char *DEFAULT_SAVE_REMAPS_LABEL = "Save";
 
             static constexpr const char *DEFAULT_APPLY_REMAPS_ICON = "media-playback-start";
             static constexpr const char *DEFAULT_STOP_REMAPS_ICON = "media-playback-stop";
-            static constexpr const char *DEFAULT_DELETE_CONFIG_ICON = "edit-delete";
+            static constexpr const char *DEFAULT_SAVE_REMAPS_ICON = "document-save";
+
+            static constexpr const char *DEFAULT_ADD_REMAP_LABEL = "Add";
+            static constexpr const char *DEFAULT_RECORD_INPUT_LABEL = "Record";
+
             static constexpr const char *DEFAULT_ADD_REMAP_ICON = "list-add";
             static constexpr const char *DEFAULT_RECORD_INPUT_ICON = "media-record";
 
@@ -67,23 +71,32 @@ namespace ui
                     Gtk::Box *top_box = nullptr;             // contains top panel
                     Gtk::Box *top_ctrl_button_box = nullptr; // contains top panel control buttons
 
+                    Gtk::Button *top_apply_button = nullptr; // apply remaps button
+                    Gtk::Button *top_stop_button = nullptr;  // stop remapping button
+                    Gtk::Button *top_save_button = nullptr;  // save remaps
+
                     Gtk::Box *bottom_box = nullptr; // contains left bottom panel and right bottom panel
                     Gtk::Box *bottom_left_ctrl_buttons =
                         nullptr;                          // a box that contains bottom left panel control buttons
                     Gtk::Box *bottom_left_box = nullptr;  // left bottom box with remaps
                     Gtk::Box *bottom_right_box = nullptr; // right bottom box with remaps configurations
 
-                    Gtk::Button *top_apply_button = nullptr; // apply remaps button
-                    Gtk::Button *top_stop_button = nullptr;  // stop remapping button
-
                     Gtk::Button *bottom_left_add_button = nullptr;    // add a remap
                     Gtk::Button *bottom_left_record_button = nullptr; // record an input for remap
 
-                    Gtk::ListBox *bottom_left_listbox = nullptr; // contains each remap box
-                    Gtk::ScrolledWindow *bottom_left_scroll = nullptr;
+                    Gtk::ListBox *bottom_left_listbox = nullptr;       // contains each remap listboxrow
+                    Gtk::ScrolledWindow *bottom_left_scroll = nullptr; // scroll bar for remap listbox
+                    Gtk::Label *selected_remap_input = nullptr;        // shows selected remap name
+
+                    std::string selected_remap_name = "";
+
+                    Gtk::TextView *bottom_right_textview = nullptr; // a multiline remap script editor
+                    std::shared_ptr<Gtk::TextBuffer> bottom_right_textview_buffer =
+                        nullptr;                                        // a text that is displayed in textview
+                    Gtk::ScrolledWindow *bottom_right_scroll = nullptr; // scroll bar for textview
             };
             DeviceConfigurationPage dev_conf_page;
-            DeviceConfigurationPage &dcpage = dev_conf_page; // short alias for "dev_conf_page"
+            DeviceConfigurationPage &dcpage = dev_conf_page; // short alias for dev_conf_page
 
             const std::string m_window_title = core::PROJECT_GENERIC_NAME_STRING + " v" + core::PROJECT_VERSION_STRING;
 
@@ -98,8 +111,9 @@ namespace ui
 
             std::vector<Gtk::Button *> m_main_menu_device_buttons; // main menu device buttons
 
-            struct core::Device *m_current_dev = nullptr; // current device to get info from (such as remaps and name)
-            std::string m_current_dev_config_name = "";   // current selected device config
+            struct core::Device *m_current_dev =
+                nullptr;                                // current device to get info from (like device name or remaps)
+            std::string m_current_dev_config_name = ""; // current selected device config
 
             void create_ui();
 
@@ -112,7 +126,8 @@ namespace ui
             void fill_device_configuration_bottom_left_box();
             void fill_device_configuration_bottom_right_box();
 
-            Gtk::Button *create_ctrl_button(const std::string &label, const std::string &icon, const Gtk::Align halign,
-                                            const Gtk::Align valign, Gtk::Box *&box, std::function<void()> on_clicked);
+            Gtk::Button *create_button_with_icon(const std::string &label, const std::string &icon,
+                                                 const Gtk::Align halign, const Gtk::Align valign,
+                                                 Gtk::Box *&box_to_append, std::function<void()> on_click_cb);
     };
 } // namespace ui
