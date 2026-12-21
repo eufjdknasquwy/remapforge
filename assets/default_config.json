@@ -1,0 +1,12 @@
+[
+	{
+		"name": "Default remap 1",
+		"input": "BTN_LEFT",
+		"output": "BTN_RIGHT"
+	},
+	{
+		"name": "Default remap 2",
+		"input": "",
+		"output": ""
+	}
+]

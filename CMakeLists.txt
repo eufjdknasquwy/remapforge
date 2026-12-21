@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(remapforge VERSION 1.0.0 LANGUAGES CXX)
+project(remapforge VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20) # c++ version
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,6 +34,31 @@ set(SOURCES
 # executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 
+# gresource
+find_program(GLIB_COMPILE_RESOURCES glib-compile-resources)
+if(GLIB_COMPILE_RESOURCES)
+    set(GRESOURCE_XML ${CMAKE_CURRENT_SOURCE_DIR}/assets/resources.gresource.xml)
+    set(GRESOURCE_C ${CMAKE_CURRENT_BINARY_DIR}/resources.c)
+
+    add_custom_command(
+        OUTPUT ${GRESOURCE_C}
+        COMMAND ${GLIB_COMPILE_RESOURCES}
+            --target=${GRESOURCE_C}
+            --generate-source
+            --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/assets
+            ${GRESOURCE_XML}
+        DEPENDS ${GRESOURCE_XML}
+                ${CMAKE_CURRENT_SOURCE_DIR}/assets/default_config.json
+        VERBATIM
+    )
+
+    add_library(resources OBJECT ${GRESOURCE_C})
+    target_link_libraries(resources PRIVATE PkgConfig::GTKMM)
+    target_sources(${PROJECT_NAME} PRIVATE $<TARGET_OBJECTS:resources>)
+else()
+    message(FATAL_ERROR "glib-compile-resources not found! Install glib2 or glib2-devel.")
+endif()
+
 # caching
 find_program(CCACHE_PROGRAM ccache)
 if(CCACHE_PROGRAM)
@@ -54,6 +79,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <gtkmm.h>
+    <ayatana-appindicator.h>
+    <giomm.h>
     <glibmm.h>
     <nlohmann/json.hpp>
     <libevdev/libevdev.h>
