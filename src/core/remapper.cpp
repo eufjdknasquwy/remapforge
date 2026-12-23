@@ -12,8 +12,9 @@ bool core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
     core::DeviceHandler::create_virtual_dev(dev);
+    parse_string_remaps();
     s_remapping_on = true;
-    // TODO: transform string output into evdev input codes
+    start_remapping(dev);
 }
 void core::Remapper::start_remapping(core::Device &dev)
 {
@@ -32,11 +33,20 @@ void core::Remapper::start_remapping(core::Device &dev)
 
         if (dev.all_remaps.all_input_codes.contains(ev.code))
         {
-            const int remapped_key = dev.all_remaps.all_remap_codes[ev.code];
-            ev.code = remapped_key;
-        }
+            struct core::MacroAction output = dev.all_remaps.all_remap_codes[ev.code];
 
-        libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, ev.code, ev.value);
+            for (auto &key : output.keys)
+            {
+                for (int i = 0; i < output.keys_to_repeats[key]; ++i)
+                {
+                    libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, key, ev.value);
+                }
+            }
+        }
+        else
+        {
+            libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, ev.code, ev.value);
+        }
     }
 
     libevdev_grab(dev.dev, LIBEVDEV_UNGRAB);
@@ -45,4 +55,8 @@ void core::Remapper::start_remapping(core::Device &dev)
 void core::Remapper::stop_remapping(core::Device &dev)
 {
     s_remapping_on = false;
+}
+void core::Remapper::parse_string_remaps()
+{
+    // TODO: transform string output into evdev input codes
 }

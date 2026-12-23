@@ -190,12 +190,10 @@ void ui::MainWindow::fill_device_configuration_top_box()
         DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]()
         {
-            core::Remapper::setup_remapping(*m_current_dev);
-
             dcpage.top_apply_button->set_sensitive(false);
             dcpage.top_stop_button->set_sensitive(true);
 
-            std::thread([this]() { core::Remapper::start_remapping(*m_current_dev); }).detach();
+            std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
         });
 
     dcpage.top_stop_button = create_button_with_icon(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign,

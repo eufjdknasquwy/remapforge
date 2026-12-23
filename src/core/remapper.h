@@ -12,5 +12,7 @@ namespace core
 
         private:
             static bool s_remapping_on; // toggles remapping
+
+            static void parse_string_remaps();
     };
 } // namespace core
