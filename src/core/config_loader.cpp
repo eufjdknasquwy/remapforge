@@ -178,3 +178,27 @@ std::string core::ConfigLoader::load_default_config()
     g_bytes_unref(bytes);
     return result;
 }
+void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_name)
+{
+    using ojson = nlohmann::ordered_json;
+
+    ojson j = ojson::array();
+
+    for (const auto &remap : dev.remaps)
+    {
+        j.push_back(ojson{{"name", remap.remap_name}, {"input", remap.input_string}, {"output", remap.output_string}});
+    }
+
+    std::string json_extension = ".json";
+
+    if (config_name.find(".json") != std::string::npos)
+    {
+        json_extension = "";
+    }
+
+    const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" +
+                                    sanitize_filename(dev.name) + "/" + config_name + json_extension;
+    auto file = std::ofstream{config_path};
+
+    file << j.dump(4);
+}

@@ -205,8 +205,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
                                                          dcpage.top_apply_button->set_sensitive(true);
                                                      });
 
-    dcpage.top_save_button = create_button_with_icon(DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign,
-                                                     valign, dcpage.top_ctrl_button_box, [this]() {});
+    dcpage.top_save_button = create_button_with_icon(
+        DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
+        [this]() { core::ConfigLoader::export_remaps(*m_current_dev, m_current_dev_config_name); });
 
     dcpage.top_box->append(*dcpage.top_ctrl_button_box);
 }
@@ -253,7 +254,11 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                     Glib::signal_idle().connect_once(
                         [this, result]()
                         {
-                            if (result.done)
+                            if (!result.done)
+                            {
+                                dcpage.selected_remap_input->set_label("Recording timeout");
+                            }
+                            else
                             {
                                 const char *name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
                                 const std::string input_name = name ? name : "?";
@@ -340,6 +345,20 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
     dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
     dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();
     dcpage.bottom_right_textview->set_wrap_mode(Gtk::WrapMode::WORD);
+
+    dcpage.bottom_right_textview_buffer->signal_changed().connect(
+        [this]()
+        {
+            dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
+
+            for (auto &remap : m_current_dev->remaps)
+            {
+                if (remap.remap_name == dcpage.selected_remap_name)
+                {
+                    remap.output_string = dcpage.bottom_right_textview_buffer->get_text();
+                }
+            }
+        });
 
     dcpage.bottom_right_scroll = Gtk::manage(new Gtk::ScrolledWindow());
     dcpage.bottom_right_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
