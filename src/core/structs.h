@@ -8,9 +8,9 @@ namespace core
 {
     struct MacroAction
     {
-            std::vector<int> keys;
-            std::unordered_map<int, int> keys_to_repeats; // keys : times to repeat
-
+            std::vector<int> mods;                    // modificator keys such as ctrl, shift and others
+            std::vector<int> keys;                    // regular keys
+            std::unordered_map<int, int> key_repeats; // key : times to repeat
             int delay_ms = 0;
 
             bool operator==(const struct core::MacroAction &other) const
@@ -84,6 +84,12 @@ namespace core
             struct libevdev_uinput *uidev = nullptr;
     };
     inline std::vector<struct core::Device> all_devices;
+
+    struct RecordResult
+    {
+            bool done = false;
+            struct input_event ev{};
+    };
 
     struct Settings
     {

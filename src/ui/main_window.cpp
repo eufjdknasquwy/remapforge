@@ -235,9 +235,43 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
     dcpage.bottom_left_add_button = create_button_with_icon(DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign,
                                                             valign, dcpage.bottom_left_ctrl_buttons, []() {});
 
-    dcpage.bottom_left_record_button =
-        create_button_with_icon(DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign,
-                                dcpage.bottom_left_ctrl_buttons, []() {});
+    dcpage.bottom_left_record_button = create_button_with_icon(
+        DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
+        [this]()
+        {
+            dcpage.bottom_left_record_button->set_sensitive(false);
+
+            dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
+
+            dcpage.selected_remap_input->set_label("Started recording input: press something");
+
+            std::thread(
+                [this]()
+                {
+                    core::RecordResult result = core::Remapper::read_input(*m_current_dev);
+
+                    Glib::signal_idle().connect_once(
+                        [this, result]()
+                        {
+                            if (result.done)
+                            {
+                                const char *name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
+                                const std::string input_name = name ? name : "?";
+
+                                for (auto &remap : m_current_dev->remaps)
+                                {
+                                    if (remap.remap_name == dcpage.selected_remap_name)
+                                    {
+                                        remap.input_string = input_name;
+                                        dcpage.selected_remap_input->set_label(input_name);
+                                    }
+                                }
+                            }
+                            dcpage.bottom_left_record_button->set_sensitive(true);
+                        });
+                })
+                .detach();
+        });
 
     dcpage.bottom_left_scroll = Gtk::manage(new Gtk::ScrolledWindow());
     dcpage.bottom_left_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
