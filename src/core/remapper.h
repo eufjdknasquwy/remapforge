@@ -14,8 +14,6 @@ namespace core
             static core::RecordResult read_input(core::Device &dev);
 
         private:
-            static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
-
             struct GrabGuard
             {
                     struct libevdev *dev;
@@ -25,8 +23,8 @@ namespace core
                     };
             };
 
-            static bool s_remapping_on; // toggles remapping
+            static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
-            static void parse_string_remaps(core::Device &dev);
+            static bool s_remapping_on; // toggles remapping
     };
 } // namespace core

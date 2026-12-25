@@ -109,8 +109,6 @@ void core::ConfigLoader::ensure_config_exists()
                 return;
             }
 
-            // std::string text = "{\n\t\"remaps\":\n\t[\n\t\t{ \"from\": \"BTN_LEFT\", \"to\": \"BTN_RIGHT\"
-            // }\n\t]\n}";
             std::string text = load_default_config();
             config_file << text;
         }

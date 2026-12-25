@@ -22,6 +22,7 @@ set(SOURCES
     src/core/config_loader.cpp
     src/core/constants.cpp
     src/core/device_handler.cpp
+    src/core/output_parser.cpp
     src/core/remapper.cpp
     src/core/tray.cpp
 
