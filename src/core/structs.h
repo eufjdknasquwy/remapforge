@@ -12,14 +12,15 @@ namespace core
             unsigned int code = 0;
             int value = 1;
             int delay_ms = 0;
+            int repeats = 1;
 
-            bool operator==(const MacroAction &o) const = default;
+            bool operator==(const struct core::MacroAction &o) const = default;
     };
     struct Macro
     {
             std::vector<MacroAction> actions;
 
-            bool operator==(const Macro &o) const = default;
+            bool operator==(const struct core::Macro &o) const = default;
     };
 } // namespace core
 
@@ -29,7 +30,6 @@ namespace std
     {
             std::size_t operator()(const struct core::MacroAction &a) const noexcept
             {
-                // комбинируем хэши полей
                 std::size_t h = std::hash<unsigned int>{}(a.code);
                 h ^= std::hash<int>{}(a.value) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 h ^= std::hash<int>{}(a.delay_ms) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);

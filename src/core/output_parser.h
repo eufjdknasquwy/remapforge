@@ -1,5 +1,4 @@
 #include "core/structs.h"
-#include <sstream>
 #include <string>
 namespace core
 {
@@ -11,15 +10,14 @@ namespace core
         private:
             enum class TokenType
             {
-                ACTION, // press or release
-                PRESS,
-                RELEASE,
-                KEY,   // key to do action with
-                PLUS,  // chain of actions
-                STAR,  // repeat one action x times
-                DELAY, // delay
-                NUM,   // number
-                LOOP   // repeat a block of actions x times
+                PRESS,   // press key (value 1)
+                RELEASE, // release key (value 0)
+                KEY,     // key to do action with
+                PLUS,    // chain of actions
+                STAR,    // repeat one action x times
+                DELAY,   // delay
+                NUM,     // number
+                LOOP     // repeat a block of actions x times
             };
 
             struct Token
@@ -28,8 +26,8 @@ namespace core
                     std::string text;
             };
 
-            static void line_iterate(const std::string &output_string);
-            static std::vector<Token> tokenize_line(std::istringstream &line);
+            static std::vector<std::vector<Token>> collect_all_tokens(const std::string &output);
+            static std::vector<Token> tokenize_line(std::string &line);
 
             static bool is_number(const std::string &s);
     };
