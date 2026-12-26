@@ -26,8 +26,12 @@ namespace core
                     std::string text;
             };
 
-            static std::vector<std::vector<Token>> collect_all_tokens(const std::string &output);
-            static std::vector<Token> tokenize_line(std::string &line);
+            static void parse_all(struct core::Device &dev);
+            static int parse_input_code(const std::string &input);
+            static struct core::Macro parse_output_macro(const std::string &output_string);
+
+            static std::vector<std::vector<struct Token>> collect_all_tokens(const std::string &output);
+            static std::vector<struct Token> tokenize_line(std::string &line);
 
             static bool is_number(const std::string &s);
     };
