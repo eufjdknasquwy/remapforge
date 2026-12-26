@@ -11,6 +11,7 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
 #include <poll.h>
+#include <thread>
 #include <unistd.h>
 bool core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
@@ -32,7 +33,20 @@ void core::Remapper::start_remapping(core::Device &dev)
 
     while (s_remapping_on)
     {
-        libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
+        int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
+
+        if (rc == -EAGAIN)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            continue;
+        }
+        if (rc < 0) break;
+
+        if (ev.type == EV_SYN)
+        {
+            libevdev_uinput_write_event(dev.virtual_device->uidev, EV_SYN, SYN_REPORT, 0);
+            continue;
+        }
 
         if (ev.type == EV_KEY)
         {

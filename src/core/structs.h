@@ -8,15 +8,18 @@ namespace core
 {
     struct MacroAction
     {
-            std::vector<int> mods;                    // modificator keys such as ctrl, shift and others
-            std::vector<int> keys;                    // regular keys
-            std::unordered_map<int, int> key_repeats; // key : times to repeat
+            unsigned int type = EV_KEY;
+            unsigned int code = 0;
+            int value = 1;
             int delay_ms = 0;
 
-            bool operator==(const struct core::MacroAction &other) const
-            {
-                return keys == other.keys && delay_ms == other.delay_ms;
-            }
+            bool operator==(const MacroAction &o) const = default;
+    };
+    struct Macro
+    {
+            std::vector<MacroAction> actions;
+
+            bool operator==(const Macro &o) const = default;
     };
 } // namespace core
 
@@ -26,12 +29,23 @@ namespace std
     {
             std::size_t operator()(const struct core::MacroAction &a) const noexcept
             {
+                // комбинируем хэши полей
+                std::size_t h = std::hash<unsigned int>{}(a.code);
+                h ^= std::hash<int>{}(a.value) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                h ^= std::hash<int>{}(a.delay_ms) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                return h;
+            }
+    };
+    template <> struct hash<struct core::Macro>
+    {
+            std::size_t operator()(const struct core::Macro &m) const noexcept
+            {
                 std::size_t h = 0;
-                for (int k : a.keys)
+                for (const auto &a : m.actions)
                 {
-                    h ^= std::hash<int>{}(k) + 0x9e3779b9 + (h << 6) + (h >> 2);
+                    std::size_t ha = std::hash<struct core::MacroAction>{}(a);
+                    h ^= ha + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 }
-                h ^= std::hash<int>{}(a.delay_ms) + 0x9e3779b9 + (h << 6) + (h >> 2);
                 return h;
             }
     };
@@ -41,14 +55,14 @@ namespace core
 {
     struct Remaps
     {
-            std::unordered_map<std::string, std::string> all_remap_strings;    // input : output (strings)
-            std::unordered_map<int, struct core::MacroAction> all_remap_codes; // input : output (macros/scripts)
+            std::unordered_map<std::string, std::string> all_remap_strings; // input : output (strings)
+            std::unordered_map<int, struct core::Macro> all_remap_codes;    // input : output (macros/scripts)
 
             std::unordered_set<std::string> all_input_strings;
             std::unordered_set<std::string> all_output_strings;
 
             std::unordered_set<int> all_input_codes;
-            std::unordered_set<struct core::MacroAction> all_output_codes;
+            std::unordered_set<struct core::Macro> all_output_codes;
     };
 
     struct Remap
@@ -60,7 +74,7 @@ namespace core
             std::string output_string = "";
 
             int input_code;
-            struct core::MacroAction output_code;
+            struct core::Macro output_code;
     };
 
     struct VirtualDevice
