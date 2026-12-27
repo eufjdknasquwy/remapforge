@@ -113,27 +113,40 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 {
     std::shared_ptr<struct core::VirtualDevice> virtual_device = std::make_shared<struct core::VirtualDevice>();
 
+    libevdev *src = remapping_device.dev;
     struct libevdev *dev = libevdev_new();
 
     libevdev_set_name(dev, PROJECT_GENERIC_NAME " Virtual Device");
+    libevdev_set_id_bustype(dev, libevdev_get_id_bustype(src));
+    libevdev_set_id_vendor(dev, libevdev_get_id_vendor(src));
+    libevdev_set_id_product(dev, libevdev_get_id_product(src));
+    libevdev_set_id_version(dev, libevdev_get_id_version(src));
 
-    libevdev_enable_event_type(dev, EV_KEY);
-    libevdev_enable_event_code(dev, EV_KEY, BTN_LEFT, nullptr);
-    libevdev_enable_event_code(dev, EV_KEY, BTN_RIGHT, nullptr);
+    for (unsigned int type = 0; type <= EV_MAX; ++type)
+    {
+        if (type == EV_SYN) continue;
+        if (!libevdev_has_event_type(src, type)) continue;
 
-    libevdev_enable_event_type(dev, EV_REL);
-    libevdev_enable_event_code(dev, EV_REL, REL_X, nullptr);
-    libevdev_enable_event_code(dev, EV_REL, REL_Y, nullptr);
+        libevdev_enable_event_type(dev, type);
 
-    libevdev_enable_event_code(dev, EV_REL, REL_WHEEL, nullptr);
-    libevdev_enable_event_code(dev, EV_REL, REL_HWHEEL, nullptr);
+        for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
+        {
+            if (!libevdev_has_event_code(src, type, code)) continue;
+
+            const struct input_absinfo *abs = nullptr;
+            if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
+
+            libevdev_enable_event_code(dev, type, code, abs);
+        }
+    }
 
     struct libevdev_uinput *uidev = nullptr;
-    int rc = libevdev_uinput_create_from_device(dev, LIBEVDEV_UINPUT_OPEN_MANAGED, &uidev);
 
+    int rc = libevdev_uinput_create_from_device(dev, LIBEVDEV_UINPUT_OPEN_MANAGED, &uidev);
     if (rc < 0)
     {
         std::cerr << "Failed to create uinput device: " << strerror(-rc) << "\n";
+        libevdev_free(dev);
         return;
     }
 
