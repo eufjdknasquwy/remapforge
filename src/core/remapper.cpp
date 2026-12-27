@@ -15,10 +15,13 @@
 std::atomic<bool> core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
-    core::DeviceHandler::create_virtual_dev(dev);
     core::OutputParser::parse_string_remaps(dev);
 
+    if (!dev.virtual_device) core::DeviceHandler::create_virtual_dev(dev);
+
     start_remapping(dev);
+
+    if (dev.virtual_device) core::DeviceHandler::delete_virtual_dev(dev);
 }
 void core::Remapper::start_remapping(core::Device &dev)
 {
@@ -51,9 +54,6 @@ void core::Remapper::start_remapping(core::Device &dev)
             }
 
             queue.pop_front();
-
-            // for (auto &item : queue)
-            //     item.due += std::chrono::milliseconds(10);
 
             now = std::chrono::steady_clock::now();
         }

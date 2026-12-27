@@ -80,8 +80,31 @@ namespace core
     {
             struct libevdev *dev = nullptr;
             struct libevdev_uinput *uidev = nullptr;
+
+            VirtualDevice() = default;
+            VirtualDevice(const VirtualDevice &) = delete;
+            VirtualDevice &operator=(const VirtualDevice &) = delete;
+
+            ~VirtualDevice()
+            {
+                destroy();
+            }
+
+            void destroy()
+            {
+                if (uidev)
+                {
+                    libevdev_uinput_destroy(uidev);
+                    uidev = nullptr;
+                }
+                if (dev)
+                {
+                    libevdev_free(dev);
+                    dev = nullptr;
+                }
+            }
     };
-    inline std::vector<struct core::VirtualDevice> all_virtual_devices;
+    inline std::vector<std::shared_ptr<struct core::VirtualDevice>> all_virtual_devices;
 
     struct Device
     {

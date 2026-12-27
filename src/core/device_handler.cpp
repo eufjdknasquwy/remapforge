@@ -157,5 +157,13 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 
     remapping_device.virtual_device = virtual_device;
 
-    all_virtual_devices.push_back(*virtual_device.get());
+    all_virtual_devices.push_back(virtual_device);
+}
+void core::DeviceHandler::delete_virtual_dev(core::Device &dev)
+{
+    auto &v = core::all_virtual_devices;
+    v.erase(std::remove(v.begin(), v.end(), dev.virtual_device), v.end());
+
+    dev.virtual_device->destroy();
+    dev.virtual_device.reset();
 }
