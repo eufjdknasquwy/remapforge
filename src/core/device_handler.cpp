@@ -110,7 +110,7 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 {
     std::shared_ptr<struct core::VirtualDevice> virtual_device = std::make_shared<struct core::VirtualDevice>();
 
-    libevdev *src = remapping_device.dev;
+    struct libevdev *src = remapping_device.dev;
     struct libevdev *dev = libevdev_new();
 
     libevdev_set_name(dev, PROJECT_GENERIC_NAME " Virtual Device");
