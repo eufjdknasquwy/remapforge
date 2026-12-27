@@ -5,7 +5,7 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libevdev/libevdev.h>
 #include <libudev.h>
-void core::DeviceHandler::find_devices()
+void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes into one device
 {
     core::all_devices.clear();
 
@@ -22,92 +22,89 @@ void core::DeviceHandler::find_devices()
     udev_list_entry_foreach(entry, devices)
     {
         const char *path = udev_list_entry_get_name(entry);
-        struct udev_device *dev = udev_device_new_from_syspath(udev, path);
+        struct udev_device *udev_dev = udev_device_new_from_syspath(udev, path);
+        if (!udev_dev) continue;
 
-        if (dev)
+        const char *devnode = udev_device_get_devnode(udev_dev);
+        if (!devnode || !strstr(devnode, "event"))
         {
-            const char *keyboard_property = udev_device_get_property_value(dev, "ID_INPUT_KEYBOARD");
-            const char *mouse_property = udev_device_get_property_value(dev, "ID_INPUT_MOUSE");
-
-            bool is_keyboard = (keyboard_property && std::string(keyboard_property) == "1");
-            bool is_mouse = (mouse_property && std::string(mouse_property) == "1");
-
-            if (!is_keyboard && !mouse_property)
-            {
-                udev_device_unref(dev);
-                continue;
-            }
-
-            const char *devnode = udev_device_get_devnode(dev);
-
-            if (devnode && strstr(devnode, "event"))
-            {
-                const char *name = udev_device_get_sysattr_value(dev, "name");
-
-                if (!name)
-                {
-                    struct udev_device *parent = udev_device_get_parent_with_subsystem_devtype(dev, "input", nullptr);
-                    if (parent) name = udev_device_get_sysattr_value(parent, "name");
-                }
-
-                if (name)
-                {
-                    std::string name_str(name);
-
-                    bool is_mouse =
-                        (name_str.find("Mouse") != std::string::npos || name_str.find("mouse") != std::string::npos ||
-                         name_str.find("Touchpad") != std::string::npos);
-
-                    bool is_keyboard = (name_str.find("Keyboard") != std::string::npos ||
-                                        name_str.find("keyboard") != std::string::npos);
-
-                    if (!is_mouse && !is_keyboard)
-                    {
-                        udev_device_unref(dev);
-                        continue;
-                    }
-
-                    if (is_mouse || is_keyboard)
-                    {
-                        core::Device device;
-
-                        device.name = name;
-                        device.devnode = devnode;
-
-                        int fd = open(devnode, O_RDONLY);
-                        if (fd >= 0)
-                        {
-                            struct libevdev *evdev = nullptr;
-                            if (libevdev_new_from_fd(fd, &evdev) == 0)
-                            {
-                                device.dev = evdev;
-                            }
-                        }
-
-                        bool exists = false;
-                        for (const auto &d : core::all_devices)
-                        {
-                            if (d.devnode == device.devnode)
-                            {
-                                exists = true;
-                                break;
-                            }
-                        }
-
-                        if (!exists)
-                        {
-                            core::all_devices.push_back(device);
-                        }
-                    }
-                }
-            }
-
-            udev_device_unref(dev);
+            udev_device_unref(udev_dev);
+            continue;
         }
+
+        int fd = open(devnode, O_RDONLY | O_NONBLOCK);
+        if (fd < 0)
+        {
+            udev_device_unref(udev_dev);
+            continue;
+        }
+
+        struct libevdev *evdev = nullptr;
+        if (libevdev_new_from_fd(fd, &evdev) != 0)
+        {
+            close(fd);
+            udev_device_unref(udev_dev);
+            continue;
+        }
+
+        bool mouse = is_mouse(evdev);
+        bool keyboard = is_keyboard(evdev);
+        bool gamepad = is_gamepad(evdev);
+
+        if (!mouse && !keyboard && !gamepad)
+        {
+            libevdev_free(evdev);
+            close(fd);
+            udev_device_unref(udev_dev);
+            continue;
+        }
+
+        const char *name = libevdev_get_name(evdev);
+        if (!name) name = "Unknown";
+
+        core::Device device;
+        device.name = name;
+        device.devnode = devnode;
+        device.dev = evdev;
+
+        bool exists = false;
+        for (const auto &d : core::all_devices)
+            if (d.devnode == device.devnode)
+            {
+                exists = true;
+                break;
+            }
+
+        if (!exists) core::all_devices.push_back(std::move(device));
+        else
+        {
+            libevdev_free(evdev);
+            close(fd);
+        }
+
+        udev_device_unref(udev_dev);
     }
 
     udev_enumerate_unref(enumerate);
     udev_unref(udev);
+}
+bool core::DeviceHandler::is_mouse(struct libevdev *d)
+{
+    return libevdev_has_event_type(d, EV_REL) && libevdev_has_event_code(d, EV_REL, REL_X) &&
+           libevdev_has_event_code(d, EV_REL, REL_Y) &&
+           (libevdev_has_event_code(d, EV_KEY, BTN_LEFT) || libevdev_has_event_code(d, EV_KEY, BTN_MOUSE));
+}
+bool core::DeviceHandler::is_keyboard(struct libevdev *d)
+{
+    return libevdev_has_event_type(d, EV_KEY) && libevdev_has_event_code(d, EV_KEY, KEY_A) &&
+           libevdev_has_event_code(d, EV_KEY, KEY_SPACE) && libevdev_has_event_code(d, EV_KEY, KEY_ENTER);
+}
+bool core::DeviceHandler::is_gamepad(struct libevdev *d)
+{
+    return libevdev_has_event_type(d, EV_ABS) && libevdev_has_event_code(d, EV_ABS, ABS_X) &&
+           libevdev_has_event_code(d, EV_ABS, ABS_Y) &&
+           (libevdev_has_event_code(d, EV_KEY, BTN_SOUTH) || libevdev_has_event_code(d, EV_KEY, BTN_GAMEPAD) ||
+            libevdev_has_event_code(d, EV_KEY, BTN_JOYSTICK));
 }
 void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 {
