@@ -6,14 +6,13 @@
 #include <cerrno>
 #include <chrono>
 #include <fcntl.h>
-#include <iostream>
 #include <libevdev-1.0/libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
 #include <poll.h>
 #include <thread>
 #include <unistd.h>
-bool core::Remapper::s_remapping_on{false};
+std::atomic<bool> core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
     core::DeviceHandler::create_virtual_dev(dev);
@@ -23,18 +22,17 @@ void core::Remapper::setup_remapping(core::Device &dev)
 }
 void core::Remapper::start_remapping(core::Device &dev)
 {
-    libevdev_grab(dev.dev, LIBEVDEV_GRAB);
-    std::cout << "Grabbed device " << dev.name << "\n";
+    struct GrabGuard guard{dev.dev};
 
-    struct input_event ev;
+    if (libevdev_grab(dev.dev, LIBEVDEV_GRAB) < 0) return;
 
     s_remapping_on = true;
-    std::cout << "Started remapping\n";
+    const auto &uidev = dev.virtual_device->uidev;
+    struct input_event ev;
 
     while (s_remapping_on)
     {
         int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
-
         if (rc == -EAGAIN)
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -44,35 +42,42 @@ void core::Remapper::start_remapping(core::Device &dev)
 
         if (ev.type == EV_SYN)
         {
-            libevdev_uinput_write_event(dev.virtual_device->uidev, EV_SYN, SYN_REPORT, 0);
+            libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
             continue;
         }
 
         if (ev.type == EV_KEY)
         {
-            std::cout << "Key " << libevdev_event_code_get_name(EV_KEY, ev.code) << " value: " << ev.value << "\n";
-        }
-
-        if (dev.all_remaps.all_input_codes.contains(ev.code))
-        {
-            struct core::MacroAction output = dev.all_remaps.all_remap_codes[ev.code];
-
-            for (auto &key : output.keys)
+            auto it = dev.all_remaps.all_remap_codes.find(ev.code);
+            if (it != dev.all_remaps.all_remap_codes.end())
             {
-                for (int i = 0; i < output.key_repeats[key]; ++i)
+                const core::Macro &macro = it->second;
+
+                if (ev.value == 1)
                 {
-                    libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, key, ev.value);
+                    for (const auto &action : macro.actions)
+                    {
+                        if (action.delay_ms > 0)
+                        {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(action.delay_ms));
+                        }
+                        if (action.code != 0)
+                        {
+                            for (int i = 0; i < action.repeats; ++i)
+                            {
+                                libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
+                                libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                            }
+                        }
+                    }
                 }
+                continue;
             }
         }
-        else
-        {
-            libevdev_uinput_write_event(dev.virtual_device->uidev, ev.type, ev.code, ev.value);
-        }
-    }
 
-    libevdev_grab(dev.dev, LIBEVDEV_UNGRAB);
-    std::cout << "Ungrabbed device " << dev.name << "\n";
+        libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
+        if (ev.type != EV_SYN) libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+    }
 }
 void core::Remapper::stop_remapping(core::Device &dev)
 {

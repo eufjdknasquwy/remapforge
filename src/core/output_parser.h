@@ -26,7 +26,6 @@ namespace core
                     std::string text;
             };
 
-            static void parse_all(struct core::Device &dev);
             static int parse_input_code(const std::string &input);
             static struct core::Macro parse_output_macro(const std::string &output_string);
 

@@ -1,4 +1,5 @@
 #include "core/structs.h"
+#include <atomic>
 #include <libevdev/libevdev.h>
 namespace core
 {
@@ -13,6 +14,11 @@ namespace core
 
             static core::RecordResult read_input(core::Device &dev);
 
+            static inline bool get_remapping_on()
+            {
+                return s_remapping_on;
+            };
+
         private:
             struct GrabGuard
             {
@@ -25,6 +31,6 @@ namespace core
 
             static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
-            static bool s_remapping_on; // toggles remapping
+            static std::atomic<bool> s_remapping_on; // toggles remapping
     };
 } // namespace core

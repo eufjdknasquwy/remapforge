@@ -61,14 +61,6 @@ void core::ConfigLoader::load_remaps()
                 d.all_remaps.all_output_strings.insert(output_string);
                 d.all_remaps.all_remap_strings[input_string] = output_string;
 
-                struct core::MacroAction macro;
-
-                int input_code = libevdev_event_code_from_name(EV_KEY, input_string.c_str());
-
-                d.all_remaps.all_input_codes.insert(input_code);
-                d.all_remaps.all_output_codes.insert(macro);
-                d.all_remaps.all_remap_codes[input_code] = macro;
-
                 struct core::Remap remap;
 
                 remap.config_name = "config";
@@ -76,9 +68,6 @@ void core::ConfigLoader::load_remaps()
 
                 remap.input_string = input_string;
                 remap.output_string = output_string;
-
-                remap.input_code = input_code;
-                remap.output_code = macro;
 
                 d.remaps.push_back(remap);
             }

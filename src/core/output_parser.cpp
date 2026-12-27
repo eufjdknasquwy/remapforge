@@ -10,14 +10,6 @@ void core::OutputParser::parse_string_remaps(core::Device &dev)
 {
     std::cout << "Parsing output macros ...\n";
 
-    for (const std::string &output_string : dev.all_remaps.all_output_strings)
-    {
-        core::Macro macro = parse_output_macro(output_string);
-        dev.all_remaps.all_output_codes.insert(std::move(macro));
-    }
-}
-void core::OutputParser::parse_all(core::Device &dev)
-{
     dev.all_remaps.all_input_codes.clear();
     dev.all_remaps.all_output_codes.clear();
     dev.all_remaps.all_remap_codes.clear();
@@ -191,11 +183,6 @@ std::vector<struct core::OutputParser::Token> core::OutputParser::tokenize_line(
             tokens.push_back({TokenType::RELEASE, word});
             continue;
         }
-        if (libevdev_event_code_from_code_name(word.c_str()))
-        {
-            tokens.push_back({TokenType::KEY, word});
-            continue;
-        }
         if (word == "+")
         {
             tokens.push_back({TokenType::PLUS, word});
@@ -219,6 +206,11 @@ std::vector<struct core::OutputParser::Token> core::OutputParser::tokenize_line(
         if (word == "repeat")
         {
             tokens.push_back({TokenType::LOOP, word});
+            continue;
+        }
+        if (libevdev_event_code_from_code_name(word.c_str()) >= 0)
+        {
+            tokens.push_back({TokenType::KEY, word});
             continue;
         }
 

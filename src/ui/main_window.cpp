@@ -186,6 +186,8 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_box->append(*config_label);
 
+    const bool sensitive = core::Remapper::get_remapping_on();
+
     dcpage.top_apply_button = create_button_with_icon(
         DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]()
@@ -196,6 +198,8 @@ void ui::MainWindow::fill_device_configuration_top_box()
             std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
         });
 
+    dcpage.top_apply_button->set_sensitive(!sensitive);
+
     dcpage.top_stop_button = create_button_with_icon(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign,
                                                      valign, dcpage.top_ctrl_button_box,
                                                      [this]()
@@ -204,6 +208,8 @@ void ui::MainWindow::fill_device_configuration_top_box()
                                                          dcpage.top_stop_button->set_sensitive(false);
                                                          dcpage.top_apply_button->set_sensitive(true);
                                                      });
+
+    dcpage.top_stop_button->set_sensitive(sensitive);
 
     dcpage.top_save_button = create_button_with_icon(
         DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
