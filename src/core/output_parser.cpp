@@ -83,7 +83,6 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                 for (int r = 0; r < repeats; ++r)
                 {
                     core::MacroAction m = macro;
-                    m.repeats = 1;
                     macros.actions.push_back(std::move(m));
                 }
 
@@ -112,11 +111,9 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                 for (int r = 0; r < repeats; ++r)
                 {
                     macro.value = 1;
-                    macro.repeats = 1;
                     macros.actions.push_back(macro);
 
                     macro.value = 0;
-                    macro.repeats = 1;
                     macros.actions.push_back(std::move(macro));
                 }
 
@@ -130,13 +127,13 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                     throw std::runtime_error("Expected delay in milliseconds after key word 'delay'");
                 }
 
-                macros.actions.push_back({EV_KEY, 0, 0, std::stoi(token_line[i + 1].text), 1});
+                macros.actions.push_back({EV_KEY, 0, 0, 1});
 
                 i += 2;
 
                 continue;
             }
-            if (token.type == TokenType::LOOP)
+            if (token.type == TokenType::LOOP) // TODO: implement loops
             {
                 throw std::runtime_error("Loop is not implemented");
             }

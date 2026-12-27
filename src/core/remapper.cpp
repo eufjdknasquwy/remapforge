@@ -35,24 +35,27 @@ void core::Remapper::start_remapping(core::Device &dev)
     int fd = libevdev_get_fd(dev.dev);
 
     struct input_event ev;
-    std::deque<ScheduledAction> queue;
+    std::deque<struct ScheduledAction> queue;
 
     const auto flush_due = [&]()
     {
         auto now = std::chrono::steady_clock::now();
         while (!queue.empty() && queue.front().due <= now)
         {
-            ScheduledAction &scheduled_action = queue.front();
+            struct ScheduledAction &sa = queue.front();
 
-            if (scheduled_action.action.code != 0)
+            if (sa.action.code != 0)
             {
-                libevdev_uinput_write_event(uidev, scheduled_action.action.type, scheduled_action.action.code,
-                                            scheduled_action.action.value);
+                libevdev_uinput_write_event(uidev, sa.action.type, sa.action.code, sa.action.value);
                 libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
             }
 
-            if (--scheduled_action.repeats_left <= 0) queue.pop_front();
-            else scheduled_action.due = now;
+            queue.pop_front();
+
+            // for (auto &item : queue)
+            //     item.due += std::chrono::milliseconds(10);
+
+            now = std::chrono::steady_clock::now();
         }
     };
 
@@ -105,7 +108,7 @@ void core::Remapper::start_remapping(core::Device &dev)
                 for (const auto &action : macro.actions)
                 {
                     if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
-                    if (action.code != 0) queue.push_back({action, due, action.repeats});
+                    if (action.code != 0) queue.push_back({action, due});
                 }
 
                 continue;
@@ -115,8 +118,6 @@ void core::Remapper::start_remapping(core::Device &dev)
         libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
         if (ev.type != EV_SYN) libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
     }
-
-    libevdev_grab(dev.dev, LIBEVDEV_UNGRAB);
 }
 void core::Remapper::stop_remapping(core::Device &dev)
 {
