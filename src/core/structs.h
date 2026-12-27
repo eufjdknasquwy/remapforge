@@ -15,6 +15,7 @@ namespace core
 
             bool operator==(const struct core::MacroAction &o) const = default;
     };
+
     struct Macro
     {
             std::vector<MacroAction> actions;
@@ -27,24 +28,28 @@ namespace std
 {
     template <> struct hash<struct core::MacroAction>
     {
-            std::size_t operator()(const struct core::MacroAction &a) const noexcept
+            std::size_t operator()(const struct core::MacroAction &ma) const noexcept
             {
-                std::size_t h = std::hash<unsigned int>{}(a.code);
-                h ^= std::hash<int>{}(a.value) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
-                h ^= std::hash<int>{}(a.delay_ms) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                std::size_t h = std::hash<unsigned int>{}(ma.type);
+                h ^= std::hash<unsigned int>{}(ma.code) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                h ^= std::hash<int>{}(ma.value) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                h ^= std::hash<int>{}(ma.delay_ms) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+
                 return h;
             }
     };
+
     template <> struct hash<struct core::Macro>
     {
             std::size_t operator()(const struct core::Macro &m) const noexcept
             {
                 std::size_t h = 0;
-                for (const auto &a : m.actions)
+                for (const struct core::MacroAction &ma : m.actions)
                 {
-                    std::size_t ha = std::hash<struct core::MacroAction>{}(a);
+                    std::size_t ha = std::hash<struct core::MacroAction>{}(ma);
                     h ^= ha + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 }
+
                 return h;
             }
     };
