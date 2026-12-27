@@ -5,6 +5,7 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libevdev/libevdev.h>
 #include <libudev.h>
+#include <stdexcept>
 void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes into one device
 {
     core::all_devices.clear();
@@ -29,6 +30,7 @@ void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes i
         if (!devnode || !strstr(devnode, "event"))
         {
             udev_device_unref(udev_dev);
+
             continue;
         }
 
@@ -36,6 +38,7 @@ void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes i
         if (fd < 0)
         {
             udev_device_unref(udev_dev);
+
             continue;
         }
 
@@ -44,6 +47,7 @@ void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes i
         {
             close(fd);
             udev_device_unref(udev_dev);
+
             continue;
         }
 
@@ -56,24 +60,27 @@ void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes i
             libevdev_free(evdev);
             close(fd);
             udev_device_unref(udev_dev);
+
             continue;
         }
 
         const char *name = libevdev_get_name(evdev);
         if (!name) name = "Unknown";
 
-        core::Device device;
+        struct core::Device device;
         device.name = name;
         device.devnode = devnode;
         device.dev = evdev;
 
         bool exists = false;
         for (const auto &d : core::all_devices)
+        {
             if (d.devnode == device.devnode)
             {
                 exists = true;
                 break;
             }
+        }
 
         if (!exists) core::all_devices.push_back(std::move(device));
         else
@@ -122,25 +129,42 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
     if (!remapping_device.capabilities.types.empty()) remapping_device.capabilities.types.clear();
     if (!remapping_device.capabilities.codes.empty()) remapping_device.capabilities.codes.clear();
 
-    for (unsigned int type = 0; type <= EV_MAX; ++type)
+    std::string target_uinput;
+
+    for (const struct core::Config &config : remapping_device.configs)
     {
-        if (type == EV_SYN) continue;
-        if (!libevdev_has_event_type(src, type)) continue;
-
-        libevdev_enable_event_type(dev, type);
-        remapping_device.capabilities.types.insert(type);
-
-        for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
-        {
-            if (!libevdev_has_event_code(src, type, code)) continue;
-
-            const struct input_absinfo *abs = nullptr;
-            if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
-
-            libevdev_enable_event_code(dev, type, code, abs);
-            remapping_device.capabilities.codes[type].insert(code);
-        }
+        if (config.config_name == remapping_device.current_config) target_uinput = config.target_uinput;
     }
+
+    switch (get_target(target_uinput))
+    {
+        case Keyboard:      enable_keyboard(dev);
+        case Mouse:         enable_mouse(dev);
+        case Gamepad:       enable_gamepad(dev);
+        case KeyboardMouse: enable_km(dev);
+        case All:           enable_all(dev);
+        default:            throw std::runtime_error("Unknown target_uinput type: " + target_uinput);
+    }
+
+    // for (unsigned int type = 0; type <= EV_MAX; ++type)
+    // {
+    //     if (type == EV_SYN) continue;
+    //     if (!libevdev_has_event_type(src, type)) continue;
+    //
+    //     libevdev_enable_event_type(dev, type);
+    //     remapping_device.capabilities.types.insert(type);
+    //
+    //     for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
+    //     {
+    //         if (!libevdev_has_event_code(src, type, code)) continue;
+    //
+    //         const struct input_absinfo *abs = nullptr;
+    //         if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
+    //
+    //         libevdev_enable_event_code(dev, type, code, abs);
+    //         remapping_device.capabilities.codes[type].insert(code);
+    //     }
+    // }
 
     struct libevdev_uinput *uidev = nullptr;
 
@@ -168,4 +192,103 @@ void core::DeviceHandler::delete_virtual_dev(core::Device &dev)
 
     dev.virtual_device->destroy();
     dev.virtual_device.reset();
+}
+enum core::DeviceHandler::TargetUInput core::DeviceHandler::get_target(const std::string &target)
+{
+    if (target == "keyboard") return TargetUInput::Keyboard;
+    if (target == "mouse") return TargetUInput::Mouse;
+    if (target == "gamepad") return TargetUInput::Gamepad;
+    if (target == "keyboard + mouse") return TargetUInput::KeyboardMouse;
+    if (target == "keyboard + mouse + gamepad") return TargetUInput::All;
+
+    return TargetUInput::Unknown;
+}
+void core::DeviceHandler::enable_key(libevdev *dev, unsigned int code)
+{
+    libevdev_enable_event_code(dev, EV_KEY, code, nullptr);
+}
+void core::DeviceHandler::enable_rel(libevdev *dev, unsigned int code)
+{
+    libevdev_enable_event_code(dev, EV_REL, code, nullptr);
+}
+void core::DeviceHandler::enable_abs(libevdev *dev, unsigned int code, const input_absinfo *abs_info)
+{
+    input_absinfo def{};
+
+    if (!abs_info)
+    {
+        def.minimum = 0;
+        def.maximum = (code == ABS_HAT0X || code == ABS_HAT0Y) ? 1 : 255;
+        def.flat = 0;
+        def.fuzz = 0;
+        def.resolution = 0;
+        abs_info = &def;
+    }
+
+    libevdev_enable_event_code(dev, EV_ABS, code, abs_info);
+}
+void core::DeviceHandler::enable_keyboard(libevdev *dev)
+{
+    libevdev_enable_event_type(dev, EV_KEY);
+    {
+        for (unsigned int c = KEY_ESC; c <= KEY_COMPOSE; ++c)
+        {
+            enable_key(dev, c);
+        }
+    }
+
+    for (unsigned int c :
+         {KEY_LEFTCTRL,  KEY_LEFTSHIFT, KEY_LEFTALT,   KEY_LEFTMETA, KEY_RIGHTCTRL,   KEY_RIGHTSHIFT, KEY_RIGHTALT,
+          KEY_RIGHTMETA, KEY_F1,        KEY_F2,        KEY_F3,       KEY_F4,          KEY_F5,         KEY_F6,
+          KEY_F7,        KEY_F8,        KEY_F9,        KEY_F10,      KEY_F11,         KEY_F12,        KEY_VOLUMEDOWN,
+          KEY_VOLUMEUP,  KEY_MUTE,      KEY_PLAYPAUSE, KEY_NEXTSONG, KEY_PREVIOUSSONG})
+    {
+        enable_key(dev, c);
+    }
+}
+void core::DeviceHandler::enable_mouse(libevdev *dev)
+{
+    libevdev_enable_event_type(dev, EV_KEY);
+
+    for (unsigned int c : {BTN_LEFT, BTN_RIGHT, BTN_MIDDLE, BTN_SIDE, BTN_EXTRA, BTN_FORWARD, BTN_BACK, BTN_TASK})
+    {
+        enable_key(dev, c);
+    }
+
+    libevdev_enable_event_type(dev, EV_REL);
+
+    for (unsigned int c : {REL_X, REL_Y, REL_WHEEL, REL_HWHEEL})
+    {
+        enable_rel(dev, c);
+    }
+}
+void core::DeviceHandler::enable_gamepad(libevdev *dev)
+{
+    libevdev_enable_event_type(dev, EV_KEY);
+
+    for (unsigned int c :
+         {BTN_SOUTH, BTN_EAST, BTN_NORTH, BTN_WEST, BTN_TL, BTN_TR, BTN_TL2, BTN_TR2, BTN_SELECT, BTN_START, BTN_MODE,
+          BTN_THUMBL, BTN_THUMBR, BTN_DPAD_UP, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT})
+    {
+        enable_key(dev, c);
+    }
+
+    libevdev_enable_event_type(dev, EV_ABS);
+
+    input_absinfo stick{-32768, 32767, 0, 0, 0, 0};
+    input_absinfo trig{0, 255, 0, 0, 0, 0};
+    input_absinfo hat{-1, 1, 0, 0, 0, 0};
+
+    for (unsigned int c : {ABS_X, ABS_Y, ABS_RX, ABS_RY})
+    {
+        enable_abs(dev, c, &stick);
+    }
+    for (unsigned int c : {ABS_Z, ABS_RZ})
+    {
+        enable_abs(dev, c, &trig);
+    }
+    for (unsigned int c : {ABS_HAT0X, ABS_HAT0Y})
+    {
+        enable_abs(dev, c, &hat);
+    }
 }

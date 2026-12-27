@@ -195,6 +195,7 @@ void ui::MainWindow::fill_device_configuration_top_box()
             dcpage.top_apply_button->set_sensitive(false);
             dcpage.top_stop_button->set_sensitive(true);
 
+            m_current_dev->current_config = m_current_dev_config_name;
             std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
         });
 
@@ -269,12 +270,15 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                                 const char *name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
                                 const std::string input_name = name ? name : "?";
 
-                                for (auto &remap : m_current_dev->remaps)
+                                for (auto &config : m_current_dev->configs)
                                 {
-                                    if (remap.remap_name == dcpage.selected_remap_name)
+                                    for (auto &remap : config.remaps)
                                     {
-                                        remap.input_string = input_name;
-                                        dcpage.selected_remap_input->set_label(input_name);
+                                        if (remap.remap_name == dcpage.selected_remap_name)
+                                        {
+                                            remap.input_string = input_name;
+                                            dcpage.selected_remap_input->set_label(input_name);
+                                        }
                                     }
                                 }
                             }
@@ -293,36 +297,43 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
 
     dcpage.bottom_left_scroll->set_child(*dcpage.bottom_left_listbox);
 
-    for (const auto remap : m_current_dev->remaps)
+    for (const auto &config : m_current_dev->configs)
     {
-        if (remap.config_name != m_current_dev_config_name) continue;
+        for (const auto &remap : config.remaps)
+        {
+            if (remap.config_name != m_current_dev_config_name) continue;
 
-        Gtk::Label *label = Gtk::manage(new Gtk::Label(remap.remap_name));
-        label->set_hexpand(true);
+            Gtk::Label *label = Gtk::manage(new Gtk::Label(remap.remap_name));
+            label->set_hexpand(true);
 
-        Gtk::Box *box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
-        box->set_margin(DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN);
-        box->append(*label);
+            Gtk::Box *box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
+            box->set_margin(DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN);
+            box->append(*label);
 
-        Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
-        row->set_child(*box);
+            Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
+            row->set_child(*box);
 
-        dcpage.bottom_left_listbox->signal_row_selected().connect(
-            [this](Gtk::ListBoxRow *)
-            {
-                dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
-
-                for (const auto &remap : m_current_dev->remaps)
+            dcpage.bottom_left_listbox->signal_row_selected().connect(
+                [this](Gtk::ListBoxRow *)
                 {
-                    if (remap.remap_name == dcpage.selected_remap_name)
-                    {
-                        dcpage.selected_remap_input->set_label(remap.input_string);
-                        dcpage.bottom_right_textview_buffer->set_text(remap.output_string);
-                    }
-                }
-            });
+                    dcpage.selected_remap_name =
+                        utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
 
-        dcpage.bottom_left_listbox->append(*row);
+                    for (const auto &config : m_current_dev->configs)
+                    {
+                        for (const auto &remap : config.remaps)
+                        {
+                            if (remap.remap_name == dcpage.selected_remap_name)
+                            {
+                                dcpage.selected_remap_input->set_label(remap.input_string);
+                                dcpage.bottom_right_textview_buffer->set_text(remap.output_string);
+                            }
+                        }
+                    }
+                });
+
+            dcpage.bottom_left_listbox->append(*row);
+        }
     }
 
     if (auto *first_row = dcpage.bottom_left_listbox->get_row_at_index(0))
@@ -357,11 +368,14 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
         {
             dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
 
-            for (auto &remap : m_current_dev->remaps)
+            for (auto &config : m_current_dev->configs)
             {
-                if (remap.remap_name == dcpage.selected_remap_name)
+                for (auto &remap : config.remaps)
                 {
-                    remap.output_string = dcpage.bottom_right_textview_buffer->get_text();
+                    if (remap.remap_name == dcpage.selected_remap_name)
+                    {
+                        remap.output_string = dcpage.bottom_right_textview_buffer->get_text();
+                    }
                 }
             }
         });

@@ -32,7 +32,7 @@ void core::Remapper::start_remapping(core::Device &dev)
 
     std::cout << "Grabbed device " << dev.name << "\n";
 
-    s_remapping_on = true;
+    dev.remapping_on = true;
     std::cout << "Started remapping\n";
 
     const auto &uidev = dev.virtual_device->uidev;
@@ -60,7 +60,7 @@ void core::Remapper::start_remapping(core::Device &dev)
         }
     };
 
-    while (s_remapping_on)
+    while (dev.remapping_on)
     {
         flush_due();
 
@@ -87,7 +87,7 @@ void core::Remapper::start_remapping(core::Device &dev)
         if (rc == -EAGAIN) break;
         if (rc < 0)
         {
-            s_remapping_on = false;
+            dev.remapping_on = false;
             break;
         }
 
@@ -126,7 +126,7 @@ void core::Remapper::start_remapping(core::Device &dev)
 }
 void core::Remapper::stop_remapping(core::Device &dev)
 {
-    s_remapping_on = false;
+    dev.remapping_on = false;
 }
 core::RecordResult core::Remapper::read_input(core::Device &dev)
 {

@@ -157,16 +157,18 @@ namespace core
             struct core::DeviceCapabilities capabilities;
 
             struct core::Remaps all_remaps;
-            // std::vector<struct core::Remap> remaps;
             std::vector<struct core::Config> configs; // configs that device has
 
             std::string name = "";
             std::string devnode = "";
+            std::string current_config = "";
 
             std::shared_ptr<struct core::VirtualDevice> virtual_device = nullptr;
 
             struct libevdev *dev = nullptr;
             struct libevdev_uinput *uidev = nullptr;
+
+            std::atomic<bool> remapping_on = false;
     };
     inline std::vector<struct core::Device> all_devices;
 

@@ -52,6 +52,7 @@ void core::ConfigLoader::load_remaps()
             const std::string remap_name_string = remap_entry.value("name", "");
             const std::string input_string = remap_entry.value("input", "");
             const std::string output_string = remap_entry.value("output", "");
+            const std::string target_uinput = remap_entry.value("target_uinput", "keyboard + mouse");
 
             for (auto &d : core::all_devices)
             {
@@ -62,6 +63,7 @@ void core::ConfigLoader::load_remaps()
                 d.all_remaps.all_remap_strings[input_string] = output_string;
 
                 struct core::Remap remap;
+                struct core::Config config;
 
                 remap.config_name = "config";
                 remap.remap_name = remap_name_string;
@@ -69,7 +71,11 @@ void core::ConfigLoader::load_remaps()
                 remap.input_string = input_string;
                 remap.output_string = output_string;
 
-                d.remaps.push_back(remap);
+                config.target_uinput = target_uinput;
+                config.config_name = remap.config_name;
+
+                config.remaps.push_back(std::move(remap));
+                d.configs.push_back(std::move(config));
             }
         }
     }
@@ -171,9 +177,15 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
 
     ojson j = ojson::array();
 
-    for (const auto &remap : dev.remaps)
+    for (const auto &config : dev.configs)
     {
-        j.push_back(ojson{{"name", remap.remap_name}, {"input", remap.input_string}, {"output", remap.output_string}});
+        for (const auto &remap : config.remaps)
+        {
+            j.push_back(ojson{{"name", remap.remap_name},
+                              {"input", remap.input_string},
+                              {"output", remap.output_string},
+                              {"target_uinput", config.target_uinput}});
+        }
     }
 
     std::string json_extension = ".json";

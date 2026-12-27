@@ -14,19 +14,22 @@ void core::OutputParser::parse_string_remaps(core::Device &dev)
     dev.all_remaps.all_output_codes.clear();
     dev.all_remaps.all_remap_codes.clear();
 
-    for (core::Remap &remap : dev.remaps)
+    for (core::Config &config : dev.configs)
     {
-        if (remap.input_string.empty() || remap.output_string.empty()) continue;
+        for (core::Remap &remap : config.remaps)
+        {
+            if (remap.input_string.empty() || remap.output_string.empty()) continue;
 
-        struct core::EventKey input_code = parse_input_code(dev, remap.input_string);
-        remap.input_code = input_code;
+            struct core::EventKey input_code = parse_input_code(dev, remap.input_string);
+            remap.input_code = input_code;
 
-        core::Macro macro = parse_output_macro(dev, remap.output_string);
-        remap.output_code = macro;
+            core::Macro macro = parse_output_macro(dev, remap.output_string);
+            remap.output_code = macro;
 
-        dev.all_remaps.all_input_codes.insert(input_code);
-        dev.all_remaps.all_output_codes.insert(macro);
-        dev.all_remaps.all_remap_codes[input_code] = std::move(macro);
+            dev.all_remaps.all_input_codes.insert(input_code);
+            dev.all_remaps.all_output_codes.insert(macro);
+            dev.all_remaps.all_remap_codes[input_code] = std::move(macro);
+        }
     }
 }
 struct core::EventKey core::OutputParser::parse_input_code(struct core::Device &dev, const std::string &input)
