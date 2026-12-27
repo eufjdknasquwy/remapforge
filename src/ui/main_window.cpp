@@ -1,5 +1,6 @@
 #include "ui/main_window.h"
 #include "core/config_loader.h"
+#include "core/constants.h"
 #include "core/remapper.h"
 #include "core/structs.h"
 #include "utils/ui_helper.h"
@@ -358,6 +359,30 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
     output_label->set_valign(valign);
 
     dcpage.bottom_right_box->append(*output_label);
+
+    dcpage.bottom_right_dropdown_model = Gtk::StringList::create(
+        {std::string(core::KEYBOARD_TARGET_UINPUT), std::string(core::MOUSE_TARGET_UINPUT),
+         std::string(core::GAMEPAD_TARGET_UINPUT), std::string(core::KEYBOARD_MOUSE_TARGET_UINPUT),
+         std::string(core::ALL_TARGET_UINPUT)});
+
+    dcpage.bottom_right_dropdown = Gtk::manage(new Gtk::DropDown());
+    dcpage.bottom_right_dropdown->set_model(dcpage.bottom_right_dropdown_model);
+
+    dcpage.bottom_right_dropdown->property_selected().signal_changed().connect(
+        [this]()
+        {
+            guint idx = dcpage.bottom_right_dropdown->get_selected();
+
+            if (idx == GTK_INVALID_LIST_POSITION) return;
+
+            std::string chosen_target_uinput =
+                std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_dropdown_model)->get_string(idx);
+
+            for (struct core::Config &config : m_current_dev->configs)
+            {
+                if (config.config_name == m_current_dev_config_name) config.target_uinput = chosen_target_uinput;
+            }
+        });
 
     dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
     dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();

@@ -1,4 +1,5 @@
 #include "core/device_handler.h"
+#include "core/constants.h"
 #include "core/structs.h"
 #include <fcntl.h>
 #include <iostream>
@@ -195,11 +196,11 @@ void core::DeviceHandler::delete_virtual_dev(core::Device &dev)
 }
 enum core::DeviceHandler::TargetUInput core::DeviceHandler::get_target(const std::string &target)
 {
-    if (target == "keyboard") return TargetUInput::Keyboard;
-    if (target == "mouse") return TargetUInput::Mouse;
-    if (target == "gamepad") return TargetUInput::Gamepad;
-    if (target == "keyboard + mouse") return TargetUInput::KeyboardMouse;
-    if (target == "keyboard + mouse + gamepad") return TargetUInput::All;
+    if (target == core::KEYBOARD_TARGET_UINPUT) return TargetUInput::Keyboard;
+    if (target == core::MOUSE_TARGET_UINPUT) return TargetUInput::Mouse;
+    if (target == core::GAMEPAD_TARGET_UINPUT) return TargetUInput::Gamepad;
+    if (target == core::KEYBOARD_MOUSE_TARGET_UINPUT) return TargetUInput::KeyboardMouse;
+    if (target == core::ALL_TARGET_UINPUT) return TargetUInput::All;
 
     return TargetUInput::Unknown;
 }

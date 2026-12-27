@@ -1,6 +1,7 @@
 #include "core/constants.h"
 #include "core/structs.h"
 #include <gtkmm.h>
+#include <gtkmm/dropdown.h>
 namespace ui
 {
     class MainWindow
@@ -90,7 +91,9 @@ namespace ui
 
                     std::string selected_remap_name = "";
 
-                    Gtk::TextView *bottom_right_textview = nullptr; // a multiline remap script editor
+                    Gtk::DropDown *bottom_right_dropdown = nullptr; // dropdown for target_uinput selection
+                    std::shared_ptr<Gtk::StringList> bottom_right_dropdown_model = nullptr; // dropdown buffer
+                    Gtk::TextView *bottom_right_textview = nullptr;                         // a multiline remap editor
                     std::shared_ptr<Gtk::TextBuffer> bottom_right_textview_buffer =
                         nullptr;                                        // a text that is displayed in textview
                     Gtk::ScrolledWindow *bottom_right_scroll = nullptr; // scroll bar for textview
