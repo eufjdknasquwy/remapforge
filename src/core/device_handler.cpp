@@ -119,12 +119,16 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
     libevdev_set_id_product(dev, libevdev_get_id_product(src));
     libevdev_set_id_version(dev, libevdev_get_id_version(src));
 
+    if (!remapping_device.capabilities.types.empty()) remapping_device.capabilities.types.clear();
+    if (!remapping_device.capabilities.codes.empty()) remapping_device.capabilities.codes.clear();
+
     for (unsigned int type = 0; type <= EV_MAX; ++type)
     {
         if (type == EV_SYN) continue;
         if (!libevdev_has_event_type(src, type)) continue;
 
         libevdev_enable_event_type(dev, type);
+        remapping_device.capabilities.types.insert(type);
 
         for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
         {
@@ -134,6 +138,7 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
             if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
 
             libevdev_enable_event_code(dev, type, code, abs);
+            remapping_device.capabilities.codes[type].insert(code);
         }
     }
 

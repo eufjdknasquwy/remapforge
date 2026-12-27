@@ -15,9 +15,9 @@
 std::atomic<bool> core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
-    core::OutputParser::parse_string_remaps(dev);
-
     if (!dev.virtual_device) core::DeviceHandler::create_virtual_dev(dev);
+
+    core::OutputParser::parse_string_remaps(dev);
 
     start_remapping(dev);
 
@@ -97,9 +97,14 @@ void core::Remapper::start_remapping(core::Device &dev)
             continue;
         }
 
-        if (ev.type == EV_KEY)
+        bool trigger = false;
+        if (ev.type == EV_KEY && ev.value == 1) trigger = true;
+        else if (ev.type == EV_REL && ev.value != 0) trigger = true;
+        else if (ev.type == EV_ABS) trigger = true;
+
+        if (trigger)
         {
-            auto it = dev.all_remaps.all_remap_codes.find(ev.code);
+            auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
             if (it != dev.all_remaps.all_remap_codes.end() && ev.value == 1)
             {
                 const core::Macro &macro = it->second;

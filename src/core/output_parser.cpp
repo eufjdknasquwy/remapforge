@@ -18,29 +18,43 @@ void core::OutputParser::parse_string_remaps(core::Device &dev)
     {
         if (remap.input_string.empty() || remap.output_string.empty()) continue;
 
-        unsigned int input_code = parse_input_code(remap.input_string);
-        remap.input_code = static_cast<int>(input_code);
+        struct core::EventKey input_code = parse_input_code(dev, remap.input_string);
+        remap.input_code = input_code;
 
-        core::Macro macro = parse_output_macro(remap.output_string);
+        core::Macro macro = parse_output_macro(dev, remap.output_string);
         remap.output_code = macro;
 
-        dev.all_remaps.all_input_codes.insert(static_cast<int>(input_code));
+        dev.all_remaps.all_input_codes.insert(input_code);
         dev.all_remaps.all_output_codes.insert(macro);
-        dev.all_remaps.all_remap_codes[static_cast<int>(input_code)] = std::move(macro);
+        dev.all_remaps.all_remap_codes[input_code] = std::move(macro);
     }
 }
-unsigned int core::OutputParser::parse_input_code(const std::string &input)
+struct core::EventKey core::OutputParser::parse_input_code(struct core::Device &dev, const std::string &input)
 {
-    unsigned int code = libevdev_event_code_from_name(EV_KEY, input.c_str());
-    if (code == 0) throw std::runtime_error("Unknown input key: " + input);
+    for (unsigned int type : dev.capabilities.types)
+    {
+        int code = libevdev_event_code_from_name(type, input.c_str());
+        if (code >= 0) return {type, static_cast<unsigned int>(code)};
+    }
 
-    return code;
+    throw std::runtime_error("Unknown input event: " + input);
 }
-struct core::Macro core::OutputParser::parse_output_macro(const std::string &output_string)
+struct core::Macro core::OutputParser::parse_output_macro(struct core::Device &dev, const std::string &output_string)
 {
     const std::vector<std::vector<struct Token>> &all_tokens = collect_all_tokens(output_string);
 
     struct core::Macro macros;
+
+    auto resolve_event = [&](const std::string &name) -> std::pair<unsigned int, unsigned int>
+    {
+        for (unsigned int type : dev.capabilities.types)
+        {
+            int code = libevdev_event_code_from_name(type, name.c_str());
+            if (code >= 0) return {type, static_cast<unsigned int>(code)};
+        }
+
+        throw std::runtime_error("Unknown event: " + name);
+    };
 
     for (const std::vector<Token> &token_line : all_tokens)
     {
@@ -61,10 +75,12 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                     throw std::runtime_error("Expected key after 'press' or 'release'");
                 }
 
-                macro.type = EV_KEY;
-                macro.code = libevdev_event_code_from_name(macro.type, token_line[i].text.c_str());
+                const auto [type, code] = resolve_event(token_line[i].text);
+                macro.type = type;
+                macro.code = code;
 
-                if (macro.code == 0) throw std::runtime_error("Unknown key: " + token_line[i].text);
+                if (macro.code == 0 && macro.type == EV_KEY)
+                    throw std::runtime_error("Unknown key: " + token_line[i].text);
 
                 ++i;
 
@@ -90,10 +106,12 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
             }
             if (token.type == TokenType::KEY)
             {
-                macro.type = EV_KEY;
-                macro.code = libevdev_event_code_from_name(macro.type, token.text.c_str());
+                const auto [type, code] = resolve_event(token_line[i].text);
+                macro.type = type;
+                macro.code = code;
 
-                if (macro.code == 0) throw std::runtime_error("Unknown key: " + token_line[i].text);
+                if (macro.code == 0 && macro.type == EV_KEY)
+                    throw std::runtime_error("Unknown key: " + token_line[i].text);
 
                 ++i;
 
@@ -127,7 +145,8 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                     throw std::runtime_error("Expected delay in milliseconds after key word 'delay'");
                 }
 
-                macros.actions.push_back({EV_KEY, 0, 0, 1});
+                int ms = std::stoi(token_line[i + 1].text);
+                macros.actions.push_back({EV_KEY, 0, 0, ms});
 
                 i += 2;
 

@@ -26,8 +26,8 @@ namespace core
                     std::string text;
             };
 
-            static unsigned int parse_input_code(const std::string &input);
-            static struct core::Macro parse_output_macro(const std::string &output_string);
+            static struct core::EventKey parse_input_code(struct core::Device &dev, const std::string &input);
+            static struct core::Macro parse_output_macro(struct core::Device &dev, const std::string &output_string);
 
             static std::vector<std::vector<struct Token>> collect_all_tokens(const std::string &output);
             static std::vector<struct Token> tokenize_line(std::string &line);

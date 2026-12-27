@@ -13,15 +13,24 @@ namespace core
             int value = 1;
             int delay_ms = 0;
 
-            bool operator==(const struct core::MacroAction &o) const = default;
+            bool operator==(const struct core::MacroAction &) const = default;
     };
 
     struct Macro
     {
             std::vector<MacroAction> actions;
 
-            bool operator==(const struct core::Macro &o) const = default;
+            bool operator==(const struct core::Macro &) const = default;
     };
+
+    struct EventKey
+    {
+            unsigned int type;
+            unsigned int code;
+
+            bool operator==(const struct core::EventKey &) const = default;
+    };
+
 } // namespace core
 
 namespace std
@@ -30,7 +39,9 @@ namespace std
     {
             std::size_t operator()(const struct core::MacroAction &ma) const noexcept
             {
-                std::size_t h = std::hash<unsigned int>{}(ma.type);
+                std::size_t h = 0;
+
+                h ^= std::hash<unsigned int>{}(ma.type) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 h ^= std::hash<unsigned int>{}(ma.code) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 h ^= std::hash<int>{}(ma.value) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 h ^= std::hash<int>{}(ma.delay_ms) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
@@ -44,11 +55,25 @@ namespace std
             std::size_t operator()(const struct core::Macro &m) const noexcept
             {
                 std::size_t h = 0;
+
                 for (const struct core::MacroAction &ma : m.actions)
                 {
                     std::size_t ha = std::hash<struct core::MacroAction>{}(ma);
                     h ^= ha + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
                 }
+
+                return h;
+            }
+    };
+
+    template <> struct hash<struct core::EventKey>
+    {
+            std::size_t operator()(const struct core::EventKey &e) const noexcept
+            {
+                std::size_t h = 0;
+
+                h ^= std::hash<unsigned int>{}(e.type) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+                h ^= std::hash<unsigned int>{}(e.code) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
 
                 return h;
             }
@@ -60,12 +85,13 @@ namespace core
     struct Remaps
     {
             std::unordered_map<std::string, std::string> all_remap_strings; // input : output (strings)
-            std::unordered_map<int, struct core::Macro> all_remap_codes;    // input : output (macros/scripts)
+            std::unordered_map<struct core::EventKey, struct core::Macro>
+                all_remap_codes; // input : output (macros/scripts)
 
             std::unordered_set<std::string> all_input_strings;
             std::unordered_set<std::string> all_output_strings;
 
-            std::unordered_set<int> all_input_codes;
+            std::unordered_set<struct core::EventKey> all_input_codes;
             std::unordered_set<struct core::Macro> all_output_codes;
     };
 
@@ -77,8 +103,15 @@ namespace core
             std::string input_string = "";
             std::string output_string = "";
 
-            int input_code;
+            struct core::EventKey input_code;
             struct core::Macro output_code;
+    };
+
+    struct DeviceCapabilities
+    {
+            std::unordered_set<unsigned int> types; // input types that device supports, like EV_KEY, EV_ABS
+            std::unordered_map<unsigned int, std::unordered_set<unsigned int>>
+                codes; // input codes that device supports, like BTN_LEFT for EV_KEY
     };
 
     struct VirtualDevice
@@ -113,6 +146,8 @@ namespace core
 
     struct Device
     {
+            struct core::DeviceCapabilities capabilities;
+
             struct core::Remaps all_remaps;
             std::vector<struct core::Remap> remaps;
 
