@@ -2,11 +2,13 @@
 	{
 		"name": "Default remap 1",
 		"input": "BTN_LEFT",
-		"output": "BTN_RIGHT"
+		"output": "BTN_RIGHT",
+		"target_uinput": "keyboard + mouse"
 	},
 	{
 		"name": "Default remap 2",
 		"input": "",
-		"output": ""
+		"output": "",
+		"target_uinput": "keyboard + mouse"
 	}
 ]
