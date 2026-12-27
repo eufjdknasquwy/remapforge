@@ -10,6 +10,7 @@
 #include <libevdev-1.0/libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
+#include <linux/input-event-codes.h>
 #include <poll.h>
 #include <unistd.h>
 std::atomic<bool> core::Remapper::s_remapping_on{false};
@@ -83,7 +84,6 @@ void core::Remapper::start_remapping(core::Device &dev)
         if (pr == 0) continue;
 
         int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
-
         if (rc == -EAGAIN) break;
         if (rc < 0)
         {
@@ -105,15 +105,15 @@ void core::Remapper::start_remapping(core::Device &dev)
         if (trigger)
         {
             auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
-            if (it != dev.all_remaps.all_remap_codes.end() && ev.value == 1)
+            if (it != dev.all_remaps.all_remap_codes.end() /* && ev.value == 1*/)
             {
-                const core::Macro &macro = it->second;
+                const struct core::Macro &macro = it->second;
 
                 auto due = std::chrono::steady_clock::now();
-                for (const auto &action : macro.actions)
+                for (const struct core::MacroAction action : macro.actions)
                 {
                     if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
-                    if (action.code != 0) queue.push_back({action, due});
+                    if (action.code >= 0) queue.push_back({action, due});
                 }
 
                 continue;
@@ -155,11 +155,18 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
         }
 
         struct input_event ev;
+
         int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL | LIBEVDEV_READ_FLAG_BLOCKING, &ev);
         if (rc == -EAGAIN) continue;
         if (rc < 0) break;
 
-        if (ev.type == EV_KEY && ev.value == 1 && ev.code >= BTN_MOUSE && ev.code < BTN_JOYSTICK)
+        bool captured = false;
+
+        if (ev.type == EV_KEY && ev.value == 1) captured = true;
+        else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) captured = true;
+        else if (ev.type == EV_ABS) captured = true;
+
+        if (captured)
         {
             result.done = true;
             result.ev = ev;
