@@ -29,7 +29,7 @@ void core::OutputParser::parse_string_remaps(core::Device &dev)
         dev.all_remaps.all_remap_codes[static_cast<int>(input_code)] = std::move(macro);
     }
 }
-int core::OutputParser::parse_input_code(const std::string &input)
+unsigned int core::OutputParser::parse_input_code(const std::string &input)
 {
     unsigned int code = libevdev_event_code_from_name(EV_KEY, input.c_str());
     if (code == 0) throw std::runtime_error("Unknown input key: " + input);
