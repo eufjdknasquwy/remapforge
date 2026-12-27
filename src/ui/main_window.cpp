@@ -255,7 +255,7 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
             std::thread(
                 [this]()
                 {
-                    core::RecordResult result = core::Remapper::read_input(*m_current_dev);
+                    struct core::RecordResult result = core::Remapper::read_input(*m_current_dev);
 
                     Glib::signal_idle().connect_once(
                         [this, result]()
