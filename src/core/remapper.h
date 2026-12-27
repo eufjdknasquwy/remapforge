@@ -29,6 +29,13 @@ namespace core
                     };
             };
 
+            struct ScheduledAction
+            {
+                    core::MacroAction action;
+                    std::chrono::steady_clock::time_point due;
+                    int repeats_left;
+            };
+
             static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
             static std::atomic<bool> s_remapping_on; // toggles remapping

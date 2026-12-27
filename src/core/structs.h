@@ -12,7 +12,7 @@ namespace core
             unsigned int code = 0;
             int value = 1;
             int delay_ms = 0;
-            int repeats = 1;
+            int repeats = 1; // TODO remove repeats
 
             bool operator==(const struct core::MacroAction &o) const = default;
     };

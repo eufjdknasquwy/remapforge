@@ -68,22 +68,24 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
 
                 ++i;
 
+                int repeats = 1;
+
                 if (i < token_line.size() && token_line[i].type == TokenType::STAR)
                 {
-                    if (i + 1 >= token_line.size() ||
-                        token_line[i + 1].type != TokenType::NUM) // no times to repeat one key after key word '*'
+                    if (i + 1 >= token_line.size() || token_line[i + 1].type != TokenType::NUM)
                     {
-                        throw std::runtime_error("Expected times to repeat one key after key word '*'");
+                        throw std::runtime_error("Expected number after '*'");
                     }
-
-                    int repeats = std::stoi(token_line[i + 1].text);
-
-                    macro.repeats = repeats;
-
+                    repeats = std::stoi(token_line[i + 1].text);
                     i += 2;
                 }
 
-                macros.actions.push_back(std::move(macro));
+                for (int r = 0; r < repeats; ++r)
+                {
+                    core::MacroAction m = macro;
+                    m.repeats = 1;
+                    macros.actions.push_back(std::move(m));
+                }
 
                 continue;
             }
@@ -100,18 +102,23 @@ struct core::Macro core::OutputParser::parse_output_macro(const std::string &out
                 if (i < token_line.size() && token_line[i].type == TokenType::STAR)
                 {
                     if (i + 1 >= token_line.size() || token_line[i + 1].type != TokenType::NUM)
+                    {
                         throw std::runtime_error("Expected number after '*'");
+                    }
                     repeats = std::stoi(token_line[i + 1].text);
                     i += 2;
                 }
 
-                macro.value = 1;
-                macro.repeats = repeats;
-                macros.actions.push_back(macro);
+                for (int r = 0; r < repeats; ++r)
+                {
+                    macro.value = 1;
+                    macro.repeats = 1;
+                    macros.actions.push_back(macro);
 
-                macro.value = 0;
-                macro.repeats = repeats;
-                macros.actions.push_back(std::move(macro));
+                    macro.value = 0;
+                    macro.repeats = 1;
+                    macros.actions.push_back(std::move(macro));
+                }
 
                 continue;
             }
