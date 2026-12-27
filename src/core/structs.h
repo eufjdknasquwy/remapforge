@@ -107,6 +107,14 @@ namespace core
             struct core::Macro output_code;
     };
 
+    struct Config
+    {
+            std::vector<struct core::Remap> remaps;
+
+            std::string config_name = "";
+            std::string target_uinput = "";
+    };
+
     struct DeviceCapabilities
     {
             std::unordered_set<unsigned int> types; // input types that device supports, like EV_KEY, EV_ABS
@@ -149,7 +157,8 @@ namespace core
             struct core::DeviceCapabilities capabilities;
 
             struct core::Remaps all_remaps;
-            std::vector<struct core::Remap> remaps;
+            // std::vector<struct core::Remap> remaps;
+            std::vector<struct core::Config> configs; // configs that device has
 
             std::string name = "";
             std::string devnode = "";
