@@ -293,3 +293,14 @@ void core::DeviceHandler::enable_gamepad(libevdev *dev)
         enable_abs(dev, c, &hat);
     }
 }
+void core::DeviceHandler::enable_km(struct libevdev *dev)
+{
+    enable_keyboard(dev);
+    enable_mouse(dev);
+}
+void core::DeviceHandler::enable_all(struct libevdev *dev)
+{
+    enable_keyboard(dev);
+    enable_mouse(dev);
+    enable_gamepad(dev);
+}
