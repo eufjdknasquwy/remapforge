@@ -4,12 +4,11 @@
 #include "core/enums.h"
 #include "core/remapper.h"
 #include "core/structs.h"
+#include "utils/logger.h"
 #include "utils/ui_helper.h"
 #include <exception>
 #include <functional>
 #include <gtkmm.h>
-#include <gtkmm/listboxrow.h>
-#include <iostream>
 #include <stdexcept>
 #include <thread>
 void ui::MainWindow::hide()
@@ -215,13 +214,17 @@ void ui::MainWindow::fill_device_configuration_top_box()
             }
             catch (std::runtime_error &e)
             {
-                std::cout << "Error happened: " << "\n";
-                std::cout << "Message: " << e.what() << "\n";
+                utils::Logger::log(core::LogLevel::Error, "Error happened: \n");
+                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()) + "\n");
+
+                utils::Logger::flush_buffer();
             }
             catch (std::exception &e)
             {
-                std::cout << "Unexpected error happened: " << "\n";
-                std::cout << "Message: " << e.what() << "\n";
+                utils::Logger::log(core::LogLevel::Error, "Unexpected error happened: \n");
+                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()) + "\n");
+
+                utils::Logger::flush_buffer();
             }
         });
 
