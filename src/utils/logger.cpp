@@ -1,0 +1,61 @@
+#include "utils/logger.h"
+#include "core/enums.h"
+#include "core/structs.h"
+#include <iostream>
+std::mutex utils::Logger::s_log_mutex{};
+void utils::Logger::log(core::LogLevel level, const std::string &msg)
+{
+    const std::string full_msg = "[" + timestamp("") + "] " + "[" + level_to_str(level) + "] " + std::string(msg);
+
+    switch (level)
+    {
+        case core::LogLevel::Info:
+        {
+            if (core::args.quiet) return;
+
+            std::cout << GREEN << full_msg << RESET << "\n";
+            break;
+        }
+        case core::LogLevel::Warning:
+        {
+            std::cout << YELLOW << full_msg << RESET << "\n";
+            break;
+        }
+        case core::LogLevel::Error:
+        {
+            std::cerr << RED << full_msg << RESET << "\n";
+            break;
+        }
+        case core::LogLevel::Debug:
+        {
+            constexpr std::string_view build_type = PROJECT_BUILD_TYPE;
+            if (build_type != "Debug" && !core::args.verbose) return;
+
+            std::cout << RESET << full_msg << RESET << "\n";
+            break;
+        }
+        default: std::cout << RESET << full_msg << RESET << "\n"; break;
+    }
+}
+std::string utils::Logger::timestamp(const std::string &format)
+{
+    auto now = std::chrono::system_clock::now();
+    auto t = std::chrono::system_clock::to_time_t(now);
+    std::tm tm = *std::localtime(&t);
+    char buf[32];
+    const char *final_format = format.empty() ? DEFAULT_TIMESTAMP_FORMAT : format.c_str();
+    std::strftime(buf, sizeof(buf), final_format, &tm);
+    return buf;
+}
+std::string utils::Logger::level_to_str(const core::LogLevel level)
+{
+    switch (level)
+    {
+        case core::LogLevel::Info:    return "INFO";
+        case core::LogLevel::Warning: return "WARNING";
+        case core::LogLevel::Error:   return "ERROR";
+        case core::LogLevel::Debug:   return "DEBUG";
+        default:                      return "UNKNOWN";
+    }
+    return "UNKNOWN";
+}

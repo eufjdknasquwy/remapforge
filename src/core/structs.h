@@ -191,6 +191,9 @@ namespace core
     struct Args
     {
             bool tray = false;
+
+            bool quiet = false;
+            bool verbose = false;
     };
     inline struct core::Args args;
 } // namespace core
