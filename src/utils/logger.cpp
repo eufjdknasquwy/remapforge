@@ -1,8 +1,11 @@
 #include "utils/logger.h"
 #include "core/enums.h"
 #include "core/structs.h"
+#include <chrono>
+#include <ctime>
 #include <iostream>
-std::mutex utils::Logger::s_log_mutex{};
+std::mutex utils::Logger::s_log_mutex;
+std::string utils::Logger::s_err_buffer;
 void utils::Logger::log(core::LogLevel level, const std::string &msg)
 {
     const std::string full_msg = "[" + timestamp("") + "] " + "[" + level_to_str(level) + "] " + std::string(msg);
@@ -24,6 +27,7 @@ void utils::Logger::log(core::LogLevel level, const std::string &msg)
         case core::LogLevel::Error:
         {
             std::cerr << RED << full_msg << RESET << "\n";
+            s_err_buffer += full_msg;
             break;
         }
         case core::LogLevel::Debug:
@@ -41,10 +45,15 @@ std::string utils::Logger::timestamp(const std::string &format)
 {
     auto now = std::chrono::system_clock::now();
     auto t = std::chrono::system_clock::to_time_t(now);
+
     std::tm tm = *std::localtime(&t);
+
     char buf[32];
+
     const char *final_format = format.empty() ? DEFAULT_TIMESTAMP_FORMAT : format.c_str();
+
     std::strftime(buf, sizeof(buf), final_format, &tm);
+
     return buf;
 }
 std::string utils::Logger::level_to_str(const core::LogLevel level)

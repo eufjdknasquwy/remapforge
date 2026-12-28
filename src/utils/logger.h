@@ -17,6 +17,7 @@ namespace utils
             static inline void flush_err_buffer()
             {
                 std::cerr.flush();
+                s_err_buffer.clear();
             }
 
         private:
@@ -28,6 +29,7 @@ namespace utils
             static constexpr const char *RESET = "\033[0m";
 
             static std::mutex s_log_mutex;
+            static std::string s_err_buffer;
 
             static std::string timestamp(const std::string &format);
             static std::string level_to_str(const core::LogLevel level);
