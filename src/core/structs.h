@@ -1,4 +1,5 @@
 #pragma once
+#include "core/enums.h"
 #include <libevdev/libevdev-uinput.h>
 #include <libevdev/libevdev.h>
 #include <unordered_map>
@@ -162,6 +163,7 @@ namespace core
             std::string name = "";
             std::string devnode = "";
             std::string current_config = ""; // updates on pressing apply remaps button
+            enum core::DeviceType type;
 
             std::shared_ptr<struct core::VirtualDevice> virtual_device = nullptr;
 

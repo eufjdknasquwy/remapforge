@@ -1,5 +1,6 @@
 #include "core/device_handler.h"
 #include "core/constants.h"
+#include "core/enums.h"
 #include "core/structs.h"
 #include <fcntl.h>
 #include <iostream>
@@ -71,6 +72,11 @@ void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes i
         if (!name) name = "Unknown";
 
         struct core::Device device;
+
+        if (mouse) device.type = core::DeviceType::Mouse;
+        else if (keyboard) device.type = core::DeviceType::Keyboard;
+        else if (gamepad) device.type = core::DeviceType::Gamepad;
+
         device.name = name;
         device.devnode = devnode;
         device.dev = evdev;

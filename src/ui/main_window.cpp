@@ -1,6 +1,7 @@
 #include "ui/main_window.h"
 #include "core/config_loader.h"
 #include "core/constants.h"
+#include "core/enums.h"
 #include "core/remapper.h"
 #include "core/structs.h"
 #include "utils/ui_helper.h"
@@ -93,11 +94,11 @@ void ui::MainWindow::fill_main_menu_page()
 
         Gtk::Box *button_box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
 
-        std::string icon_name = DEFAULT_MOUSE_ICON;
-        if (dev.name.find("Keyboard") != std::string::npos || dev.name.find("keyboard") != std::string::npos)
-        {
-            icon_name = DEFAULT_KEYBOARD_ICON;
-        }
+        std::string icon_name = "";
+
+        if (dev.type == core::DeviceType::Mouse) icon_name = DEFAULT_MOUSE_ICON;
+        else if (dev.type == core::DeviceType::Keyboard) icon_name = DEFAULT_KEYBOARD_ICON;
+        else if (dev.type == core::DeviceType::Gamepad) icon_name = DEFAULT_GAMEPAD_ICON;
 
         Gtk::Image *icon = Gtk::manage(new Gtk::Image());
         icon->set_from_icon_name(icon_name);
