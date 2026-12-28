@@ -46,16 +46,15 @@ ui::MainWindow::MainWindow()
 
     create_ui();
 }
+void ui::MainWindow::create_box(Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
+                                std::function<void()> post_creation_function)
+{
+    box = Gtk::manage(new Gtk::Box(orientation, spacing));
+    box->set_margin(margin);
+    if (post_creation_function) post_creation_function();
+}
 void ui::MainWindow::create_ui()
 {
-    const auto create_box = [](Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
-                               std::function<void()> post_creation_function = {})
-    {
-        box = Gtk::manage(new Gtk::Box(orientation, spacing));
-        box->set_margin(margin);
-        if (post_creation_function) post_creation_function();
-    };
-
     constexpr Gtk::Orientation H = Gtk::Orientation::HORIZONTAL;
     constexpr Gtk::Orientation V = Gtk::Orientation::VERTICAL;
 
@@ -63,10 +62,23 @@ void ui::MainWindow::create_ui()
     create_box(m_device_configs_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
     create_box(m_device_configuration_page, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING);
 
+    create_configuration_page_boxes();
+
+    fill_main_menu_page();
+
+    m_notebook->append_page(*m_main_menu_page, *Gtk::manage(new Gtk::Label(MAIN_MENU_NOTEBOOK_LABEL)));
+    m_notebook->append_page(*m_device_configs_page, *Gtk::manage(new Gtk::Label(CONFIGURATIONS_NOTEBOOK_LABEL)));
+    m_notebook->append_page(*m_device_configuration_page, *Gtk::manage(new Gtk::Label(CONFIGURATION_NOTEBOOK_LABEL)));
+}
+void ui::MainWindow::create_configuration_page_boxes()
+{
+    constexpr Gtk::Orientation H = Gtk::Orientation::HORIZONTAL;
+    constexpr Gtk::Orientation V = Gtk::Orientation::VERTICAL;
+
     create_box(dcpage.top_box, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING,
                [this]() { dcpage.top_box->set_halign(Gtk::Align::CENTER); });
 
-    create_box(dcpage.top_ctrl_button_box, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+    create_box(dcpage.top_ctrl_button_box, H, DEFAULT_MARGIN, DEFAULT_SPACING, []() {});
 
     create_box(dcpage.bottom_box, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
                [this]() { dcpage.bottom_box->set_homogeneous(true); });
@@ -79,12 +91,6 @@ void ui::MainWindow::create_ui()
 
     create_box(dcpage.bottom_right_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
                [this]() { dcpage.bottom_right_box->set_hexpand(true); });
-
-    fill_main_menu_page();
-
-    m_notebook->append_page(*m_main_menu_page, *Gtk::manage(new Gtk::Label(MAIN_MENU_NOTEBOOK_LABEL)));
-    m_notebook->append_page(*m_device_configs_page, *Gtk::manage(new Gtk::Label(CONFIGURATIONS_NOTEBOOK_LABEL)));
-    m_notebook->append_page(*m_device_configuration_page, *Gtk::manage(new Gtk::Label(CONFIGURATION_NOTEBOOK_LABEL)));
 }
 void ui::MainWindow::fill_main_menu_page()
 {
@@ -123,6 +129,7 @@ void ui::MainWindow::fill_main_menu_page()
             [this, &dev]()
             {
                 utils::UIHelper::clear_box(m_device_configs_page);
+                create_configuration_page_boxes();
 
                 m_current_dev = &dev;
 

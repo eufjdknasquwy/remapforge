@@ -1,7 +1,7 @@
 #include "core/constants.h"
 #include "core/structs.h"
+#include <functional>
 #include <gtkmm.h>
-#include <gtkmm/dropdown.h>
 namespace ui
 {
     class MainWindow
@@ -120,11 +120,15 @@ namespace ui
                 nullptr;                                // current device to get info from (like device name or remaps)
             std::string m_current_dev_config_name = ""; // current selected device config
 
+            void create_box(Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
+                            std::function<void()> post_creation_function = {});
             void create_ui();
 
             void fill_main_menu_page();
             void fill_device_configs_page();
             void fill_device_configuration_page();
+
+            void create_configuration_page_boxes();
 
             void fill_device_configuration_top_box();
             void fill_device_configuration_bottom_box();
