@@ -384,6 +384,8 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             }
         });
 
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_dropdown);
+
     dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
     dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();
     dcpage.bottom_right_textview->set_wrap_mode(Gtk::WrapMode::WORD);
