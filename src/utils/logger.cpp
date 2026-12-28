@@ -11,7 +11,7 @@ void utils::Logger::log(core::LogLevel level, const std::string &msg)
     {
         case core::LogLevel::Info:
         {
-            if (core::args.quiet) return;
+            if (core::args.quiet && !core::args.verbose) return;
 
             std::cout << GREEN << full_msg << RESET << "\n";
             break;
