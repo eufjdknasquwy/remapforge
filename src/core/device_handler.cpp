@@ -149,25 +149,25 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
         default: throw std::runtime_error("Unknown target_uinput type: " + target_uinput); break;
     }
 
-    // for (unsigned int type = 0; type <= EV_MAX; ++type)
-    // {
-    //     if (type == EV_SYN) continue;
-    //     if (!libevdev_has_event_type(src, type)) continue;
-    //
-    //     libevdev_enable_event_type(dev, type);
-    //     remapping_device.capabilities.types.insert(type);
-    //
-    //     for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
-    //     {
-    //         if (!libevdev_has_event_code(src, type, code)) continue;
-    //
-    //         const struct input_absinfo *abs = nullptr;
-    //         if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
-    //
-    //         libevdev_enable_event_code(dev, type, code, abs);
-    //         remapping_device.capabilities.codes[type].insert(code);
-    //     }
-    // }
+    for (unsigned int type = 0; type <= EV_MAX; ++type)
+    {
+        if (type == EV_SYN) continue;
+        if (!libevdev_has_event_type(src, type)) continue;
+
+        // libevdev_enable_event_type(dev, type);
+        remapping_device.capabilities.types.insert(type);
+
+        for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
+        {
+            if (!libevdev_has_event_code(src, type, code)) continue;
+
+            const struct input_absinfo *abs = nullptr;
+            if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
+
+            // libevdev_enable_event_code(dev, type, code, abs);
+            remapping_device.capabilities.codes[type].insert(code);
+        }
+    }
 
     struct libevdev_uinput *uidev = nullptr;
 
