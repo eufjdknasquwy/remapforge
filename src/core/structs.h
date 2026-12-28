@@ -185,6 +185,7 @@ namespace core
             int window_width = 800;
             int window_height = 550;
             bool window_maximized = true;
+            bool colorful_output = true;
     };
     inline struct core::Settings settings;
 

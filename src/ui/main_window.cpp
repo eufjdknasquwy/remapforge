@@ -214,17 +214,17 @@ void ui::MainWindow::fill_device_configuration_top_box()
             }
             catch (std::runtime_error &e)
             {
-                utils::Logger::log(core::LogLevel::Error, "Error happened: \n");
-                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()) + "\n");
+                utils::Logger::log(core::LogLevel::Error, "Error happened: ");
+                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
-                utils::Logger::flush_buffer();
+                utils::Logger::flush_err_buffer();
             }
             catch (std::exception &e)
             {
-                utils::Logger::log(core::LogLevel::Error, "Unexpected error happened: \n");
-                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()) + "\n");
+                utils::Logger::log(core::LogLevel::Error, "Unexpected error happened: ");
+                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
-                utils::Logger::flush_buffer();
+                utils::Logger::flush_err_buffer();
             }
         });
 

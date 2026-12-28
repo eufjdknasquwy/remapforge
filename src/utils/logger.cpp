@@ -16,18 +16,27 @@ void utils::Logger::log(core::LogLevel level, const std::string &msg)
         {
             if (core::args.quiet && !core::args.verbose) return;
 
-            std::cout << GREEN << full_msg << RESET << "\n";
+            if (core::settings.colorful_output) std::cerr << GREEN << full_msg << RESET << "\n";
+            else std::cerr << RESET << full_msg << RESET << "\n";
+
             break;
         }
         case core::LogLevel::Warning:
         {
-            std::cout << YELLOW << full_msg << RESET << "\n";
+            if (core::settings.colorful_output) std::cerr << YELLOW << full_msg << RESET << "\n";
+            else std::cerr << RESET << full_msg << RESET << "\n";
+
             break;
         }
         case core::LogLevel::Error:
         {
-            std::cerr << RED << full_msg << RESET << "\n";
-            s_err_buffer += full_msg;
+            std::lock_guard<std::mutex> lock(s_log_mutex);
+
+            if (core::settings.colorful_output) std::cerr << RED << full_msg << RESET << "\n";
+            else std::cerr << RESET << full_msg << RESET << "\n";
+
+            s_err_buffer += full_msg + "\n";
+
             break;
         }
         case core::LogLevel::Debug:
