@@ -5,9 +5,12 @@
 #include "core/remapper.h"
 #include "core/structs.h"
 #include "utils/ui_helper.h"
+#include <exception>
 #include <functional>
 #include <gtkmm.h>
 #include <gtkmm/listboxrow.h>
+#include <iostream>
+#include <stdexcept>
 #include <thread>
 void ui::MainWindow::hide()
 {
@@ -205,7 +208,21 @@ void ui::MainWindow::fill_device_configuration_top_box()
             dcpage.top_stop_button->set_sensitive(true);
 
             m_current_dev->current_config = m_current_dev_config_name;
-            std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
+
+            try
+            {
+                std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
+            }
+            catch (std::runtime_error &e)
+            {
+                std::cout << "Error happened: " << "\n";
+                std::cout << "Message: " << e.what() << "\n";
+            }
+            catch (std::exception &e)
+            {
+                std::cout << "Unexpected error happened: " << "\n";
+                std::cout << "Message: " << e.what() << "\n";
+            }
         });
 
     dcpage.top_apply_button->set_sensitive(!sensitive);
@@ -215,6 +232,7 @@ void ui::MainWindow::fill_device_configuration_top_box()
                                                      [this]()
                                                      {
                                                          core::Remapper::stop_remapping(*m_current_dev);
+
                                                          dcpage.top_stop_button->set_sensitive(false);
                                                          dcpage.top_apply_button->set_sensitive(true);
                                                      });
