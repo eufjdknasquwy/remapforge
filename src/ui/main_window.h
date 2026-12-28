@@ -35,8 +35,9 @@ namespace ui
 
             static constexpr const char *DEFAULT_JSON_ICON = "application-json";
 
-            static constexpr const char *DEFAULT_MOUSE_ICON = "icon-mouse";
-            static constexpr const char *DEFAULT_KEYBOARD_ICON = "icon-keyboard";
+            static constexpr const char *DEFAULT_MOUSE_ICON = "input-mouse";
+            static constexpr const char *DEFAULT_KEYBOARD_ICON = "input-keyboard";
+            static constexpr const char *DEFAULT_GAMEPAD_ICON = "input-gaming";
 
             static constexpr const char *DEFAULT_APPLY_REMAPS_LABEL = "Apply";
             static constexpr const char *DEFAULT_STOP_REMAPS_LABEL = "Stop";
