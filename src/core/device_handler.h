@@ -12,7 +12,7 @@ namespace core
             static void delete_virtual_dev(core::Device &remapping_device);
 
         private:
-            enum TargetUInput
+            enum class TargetUInput
             {
                 Keyboard,
                 Mouse,

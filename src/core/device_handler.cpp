@@ -7,6 +7,8 @@
 #include <libevdev/libevdev.h>
 #include <libudev.h>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes into one device
 {
     core::all_devices.clear();
@@ -139,12 +141,12 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 
     switch (get_target(target_uinput))
     {
-        case Keyboard:      enable_keyboard(dev);
-        case Mouse:         enable_mouse(dev);
-        case Gamepad:       enable_gamepad(dev);
-        case KeyboardMouse: enable_km(dev);
-        case All:           enable_all(dev);
-        default:            throw std::runtime_error("Unknown target_uinput type: " + target_uinput);
+        case TargetUInput::Keyboard:      enable_keyboard(dev); break;
+        case TargetUInput::Mouse:         enable_mouse(dev); break;
+        case TargetUInput::Gamepad:       enable_gamepad(dev); break;
+        case TargetUInput::KeyboardMouse: enable_km(dev); break;
+        case TargetUInput::All:           enable_all(dev); break;
+        default: throw std::runtime_error("Unknown target_uinput type: " + target_uinput); break;
     }
 
     // for (unsigned int type = 0; type <= EV_MAX; ++type)
