@@ -8,4 +8,11 @@ namespace core
         Error,
         Debug
     };
+
+    enum class DeviceType
+    {
+        Keyboard,
+        Mouse,
+        Gamepad
+    };
 } // namespace core
