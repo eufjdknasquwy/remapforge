@@ -368,6 +368,26 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
     dcpage.bottom_right_dropdown = Gtk::manage(new Gtk::DropDown());
     dcpage.bottom_right_dropdown->set_model(dcpage.bottom_right_dropdown_model);
 
+    for (struct core::Config &config : m_current_dev->configs) // sets selected target_uinput from config at the start
+    {
+        if (config.config_name == m_current_dev_config_name)
+        {
+            bool found = false;
+
+            for (guint i = 0; i < dcpage.bottom_right_dropdown_model->get_n_items(); ++i)
+            {
+                if (std::string(dcpage.bottom_right_dropdown_model->get_string(i)) == config.target_uinput)
+                {
+                    dcpage.bottom_right_dropdown->set_selected(i);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) dcpage.bottom_right_dropdown->set_selected(0);
+        }
+    }
+
     dcpage.bottom_right_dropdown->property_selected().signal_changed().connect(
         [this]()
         {
