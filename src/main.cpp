@@ -6,7 +6,7 @@
 #include "ui/main_window.h"
 int main(int argc, char *argv[])
 {
-    core::ArgsParser::parse();
+    core::ArgsParser::parse(argc, argv);
 
     auto app = Gtk::Application::create("org.example." + core::PROJECT_NAME_STRING);
 

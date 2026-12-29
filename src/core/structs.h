@@ -193,8 +193,8 @@ namespace core
     {
             bool tray = false;
 
-            bool quiet = false;
             bool verbose = false;
+            bool quiet = false;
     };
     inline struct core::Args args;
 } // namespace core
