@@ -24,9 +24,6 @@ ui::MainWindow::MainWindow()
     m_window = std::make_unique<Gtk::Window>();
     m_window->set_title(m_window_title);
 
-    m_window->set_default_size(core::settings.window_width, core::settings.window_height);
-    if (core::settings.window_maximized) m_window->maximize();
-
     m_window->signal_close_request().connect(
         []() -> bool
         {
