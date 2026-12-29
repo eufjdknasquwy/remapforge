@@ -86,7 +86,7 @@ void core::Remapper::start_remapping(core::Device &dev)
         if (pr == 0) continue;
 
         int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
-        if (rc == -EAGAIN) break;
+        if (rc == -EAGAIN) continue;
         if (rc < 0)
         {
             *(dev.remapping_on) = false;
@@ -107,15 +107,27 @@ void core::Remapper::start_remapping(core::Device &dev)
         if (trigger)
         {
             auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
-            if (it != dev.all_remaps.all_remap_codes.end() /* && ev.value == 1*/)
+            if (it != dev.all_remaps.all_remap_codes.end())
             {
                 const struct core::Macro &macro = it->second;
 
                 auto due = std::chrono::steady_clock::now();
-                for (const struct core::MacroAction action : macro.actions)
+                for (const struct core::MacroAction &action : macro.actions)
                 {
                     if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
-                    if (action.code >= 0) queue.push_back({action, due});
+                    if (action.code != 0)
+                    {
+                        if (due <= std::chrono::steady_clock::now())
+                        {
+                            // TODO: if macro has a key press, but doesnt have release - add release after press
+                            libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
+                            libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                        }
+                        else
+                        {
+                            queue.push_back({action, due});
+                        }
+                    }
                 }
 
                 continue;
