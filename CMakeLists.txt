@@ -26,6 +26,7 @@ set(SOURCES
     src/core/remapper.cpp
     src/core/tray.cpp
 
+    src/ui/error_window.cpp
     src/ui/main_window.cpp
 
     src/utils/logger.cpp

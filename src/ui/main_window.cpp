@@ -37,8 +37,10 @@ ui::MainWindow::MainWindow()
         false);
 
     m_notebook = Gtk::manage(new Gtk::Notebook());
-    // m_notebook->set_show_tabs(false);
     m_window->set_child(*m_notebook);
+
+    m_err_dialog = std::make_shared<ui::ErrorWindow>(m_window.get());
+    utils::Logger::init(m_err_dialog);
 
     Gtk::Label *title = Gtk::manage(new Gtk::Label(m_window_title));
     m_header_bar = Gtk::manage(new Gtk::HeaderBar());
@@ -208,24 +210,29 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
             m_current_dev->current_config = m_current_dev_config_name;
 
-            try
-            {
-                std::thread([this]() { core::Remapper::setup_remapping(*m_current_dev); }).detach();
-            }
-            catch (std::runtime_error &e)
-            {
-                utils::Logger::log(core::LogLevel::Error, "Error happened: ");
-                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
+            std::thread(
+                [this]()
+                {
+                    try
+                    {
+                        core::Remapper::setup_remapping(*m_current_dev);
+                    }
+                    catch (const std::runtime_error &e)
+                    {
+                        utils::Logger::log(core::LogLevel::Error, "Error occured: ");
+                        utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
-                utils::Logger::flush_err_buffer();
-            }
-            catch (std::exception &e)
-            {
-                utils::Logger::log(core::LogLevel::Error, "Unexpected error happened: ");
-                utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
+                        utils::Logger::flush_err_buffer();
+                    }
+                    catch (const std::exception &e)
+                    {
+                        utils::Logger::log(core::LogLevel::Error, "Unexpected error occured: ");
+                        utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
-                utils::Logger::flush_err_buffer();
-            }
+                        utils::Logger::flush_err_buffer();
+                    }
+                })
+                .detach();
         });
 
     dcpage.top_apply_button->set_sensitive(!sensitive);

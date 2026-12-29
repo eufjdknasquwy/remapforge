@@ -4,8 +4,13 @@
 #include <chrono>
 #include <ctime>
 #include <iostream>
+std::shared_ptr<ui::ErrorWindow> utils::Logger::s_err_dialog{nullptr};
 std::mutex utils::Logger::s_log_mutex;
 std::string utils::Logger::s_err_buffer;
+void utils::Logger::init(std::shared_ptr<ui::ErrorWindow> err_dialog)
+{
+    s_err_dialog = std::move(err_dialog);
+}
 void utils::Logger::log(core::LogLevel level, const std::string &msg)
 {
     const std::string full_msg = "[" + timestamp("") + "] " + "[" + level_to_str(level) + "] " + std::string(msg);
