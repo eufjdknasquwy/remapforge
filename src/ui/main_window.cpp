@@ -223,6 +223,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
                         utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
                         utils::Logger::flush_err_buffer();
+
+                        dcpage.top_apply_button->set_sensitive(true);
+                        dcpage.top_stop_button->set_sensitive(false);
                     }
                     catch (const std::exception &e)
                     {
@@ -230,6 +233,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
                         utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
 
                         utils::Logger::flush_err_buffer();
+
+                        dcpage.top_apply_button->set_sensitive(true);
+                        dcpage.top_stop_button->set_sensitive(false);
                     }
                 })
                 .detach();
