@@ -28,6 +28,7 @@ set(SOURCES
 
     src/ui/error_window.cpp
     src/ui/main_window.cpp
+    src/ui/settings_window.cpp
 
     src/utils/logger.cpp
     src/utils/ui_helper.cpp
