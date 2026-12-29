@@ -1,6 +1,7 @@
 #include "core/constants.h"
 #include "core/structs.h"
 #include "ui/error_window.h"
+#include "ui/settings_window.h"
 #include <functional>
 #include <gtkmm.h>
 namespace ui
@@ -108,6 +109,7 @@ namespace ui
 
             std::unique_ptr<Gtk::Window> m_window = nullptr;
             std::shared_ptr<ui::ErrorWindow> m_err_dialog = nullptr;
+            std::unique_ptr<ui::SettingsWindow> m_settings_window = nullptr;
             Gtk::HeaderBar *m_header_bar = nullptr;
 
             Gtk::Notebook *m_notebook = nullptr; // stores pages

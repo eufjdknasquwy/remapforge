@@ -1,4 +1,5 @@
 #include "ui/settings_window.h"
+#include "core/structs.h"
 #include <gtkmm.h>
 ui::SettingsWindow::SettingsWindow()
 {
@@ -9,6 +10,7 @@ ui::SettingsWindow::SettingsWindow()
     m_dialog->add_button("Save", Gtk::ResponseType::OK);
 
     m_content_area = m_dialog->get_content_area();
+    m_content_area->set_vexpand(true);
     m_content_area->set_spacing(5);
     m_content_area->set_margin(10);
 
@@ -22,7 +24,7 @@ void ui::SettingsWindow::fill_settings()
 }
 void ui::SettingsWindow::open_settings_window(Gtk::Window &parent)
 {
-    m_dialog->set_parent(parent);
+    m_dialog->set_transient_for(parent);
 
     m_dialog->show();
 
@@ -39,7 +41,7 @@ void ui::SettingsWindow::close_settings_window()
 }
 void ui::SettingsWindow::save()
 {
-    core::Settings settings;
+    struct core::Settings settings;
 
     settings.colorful_output = m_colored_output_checkbox->get_active();
 

@@ -1,4 +1,3 @@
-#include "core/config_loader.h"
 namespace ui
 {
     class SettingsWindow

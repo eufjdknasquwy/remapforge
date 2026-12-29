@@ -43,6 +43,19 @@ ui::MainWindow::MainWindow()
     m_header_bar = Gtk::manage(new Gtk::HeaderBar());
     m_header_bar->set_title_widget(*title);
     m_header_bar->set_show_title_buttons(true);
+
+    Gtk::Button *settings_button = Gtk::manage(new Gtk::Button());
+    settings_button->set_icon_name("preferences-system-symbolic");
+    settings_button->set_tooltip_text("Settings");
+    settings_button->signal_clicked().connect(
+        [this]()
+        {
+            if (!m_settings_window) m_settings_window = std::make_unique<ui::SettingsWindow>();
+            m_settings_window->open_settings_window(*m_window);
+        });
+
+    m_header_bar->pack_end(*settings_button);
+
     m_window->set_titlebar(*m_header_bar);
 
     create_ui();
