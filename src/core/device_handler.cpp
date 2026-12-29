@@ -2,8 +2,8 @@
 #include "core/constants.h"
 #include "core/enums.h"
 #include "core/structs.h"
+#include "utils/logger.h"
 #include <fcntl.h>
-#include <iostream>
 #include <libevdev/libevdev-uinput.h>
 #include <libevdev/libevdev.h>
 #include <libudev.h>
@@ -180,12 +180,13 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
     int rc = libevdev_uinput_create_from_device(dev, LIBEVDEV_UINPUT_OPEN_MANAGED, &uidev);
     if (rc < 0)
     {
-        std::cerr << "Failed to create uinput device: " << strerror(-rc) << "\n";
+        throw std::runtime_error("Failed to create uinput device: " + std::string(strerror(-rc)));
         libevdev_free(dev);
         return;
     }
 
-    std::cout << "Virtual input device is created: " << libevdev_get_name(dev) << "\n";
+    utils::Logger::log(core::LogLevel::Info, "Virtual input device is created: " + std::string(libevdev_get_name(dev)));
+    utils::Logger::flush_buffer();
 
     virtual_device->dev = dev;
     virtual_device->uidev = uidev;

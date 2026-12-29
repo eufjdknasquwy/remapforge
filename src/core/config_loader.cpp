@@ -1,11 +1,12 @@
 #include "core/config_loader.h"
 #include "core/constants.h"
+#include "core/enums.h"
 #include "core/structs.h"
+#include "utils/logger.h"
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <giomm.h>
-#include <iostream>
 #include <libevdev/libevdev.h>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -21,8 +22,10 @@ void core::ConfigLoader::load_json(json &json_config, const std::string &path)
     }
     catch (std::exception &e)
     {
-        std::cout << "Failed to load JSON: " << std::endl;
-        std::cout << "Message: " << e.what() << std::endl;
+        utils::Logger::log(core::LogLevel::Error, "Failed to load JSON");
+        utils::Logger::log(core::LogLevel::Error, "Message: " + std::string(e.what()));
+
+        utils::Logger::flush_err_buffer();
     }
 }
 void core::ConfigLoader::load_remaps()
@@ -100,7 +103,9 @@ void core::ConfigLoader::ensure_config_exists()
 
             if (!config_file.is_open())
             {
-                std::cerr << "Failed to create default config file for device " << dev.name << " \n";
+                utils::Logger::log(core::LogLevel::Error,
+                                   "Failed to create default config file for device " + dev.name);
+                utils::Logger::flush_err_buffer();
                 return;
             }
 

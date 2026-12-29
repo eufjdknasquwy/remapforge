@@ -1,6 +1,7 @@
 #include "core/output_parser.h"
+#include "core/enums.h"
 #include "core/structs.h"
-#include <iostream>
+#include "utils/logger.h"
 #include <libevdev/libevdev.h>
 #include <linux/input-event-codes.h>
 #include <sstream>
@@ -8,7 +9,8 @@
 #include <string>
 void core::OutputParser::parse_string_remaps(core::Device &dev)
 {
-    std::cout << "Parsing output macros ...\n";
+    utils::Logger::log(core::LogLevel::Info, "Parsing output macros ...");
+    utils::Logger::flush_buffer();
 
     dev.all_remaps.all_input_codes.clear();
     dev.all_remaps.all_output_codes.clear();

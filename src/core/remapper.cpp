@@ -1,12 +1,13 @@
 #include "core/remapper.h"
 #include "core/config_loader.h"
 #include "core/device_handler.h"
+#include "core/enums.h"
 #include "core/output_parser.h"
 #include "core/structs.h"
+#include "utils/logger.h"
 #include <cerrno>
 #include <chrono>
 #include <fcntl.h>
-#include <iostream>
 #include <libevdev-1.0/libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
 #include <libudev.h>
@@ -29,11 +30,12 @@ void core::Remapper::start_remapping(core::Device &dev)
     struct GrabGuard guard{dev.dev};
 
     if (libevdev_grab(dev.dev, LIBEVDEV_GRAB) < 0) return;
-
-    std::cout << "Grabbed device " << dev.name << "\n";
+    utils::Logger::log(core::LogLevel::Info, "Grabbed device " + dev.name);
 
     *(dev.remapping_on) = true;
-    std::cout << "Started remapping\n";
+    utils::Logger::log(core::LogLevel::Info, "Started remapping");
+
+    utils::Logger::flush_buffer();
 
     const auto &uidev = dev.virtual_device->uidev;
     int fd = libevdev_get_fd(dev.dev);
