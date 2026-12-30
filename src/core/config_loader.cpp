@@ -180,7 +180,7 @@ std::string core::ConfigLoader::load_default_config()
     g_bytes_unref(bytes);
     return result;
 }
-void core::ConfigLoader::export_remaps(core::Device &dev)
+void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_name)
 {
     using ojson = nlohmann::ordered_json;
 
@@ -200,13 +200,13 @@ void core::ConfigLoader::export_remaps(core::Device &dev)
 
     std::string json_extension = ".json";
 
-    if (dev.current_config_name.find(".json") != std::string::npos)
+    if (config_name.find(".json") != std::string::npos)
     {
         json_extension = "";
     }
 
     const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" +
-                                    sanitize_filename(dev.name) + "/" + dev.current_config_name + json_extension;
+                                    sanitize_filename(dev.name) + "/" + config_name + json_extension;
     auto file = std::ofstream{config_path};
 
     file << j.dump(4);

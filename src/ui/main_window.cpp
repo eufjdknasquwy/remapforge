@@ -160,15 +160,22 @@ void ui::MainWindow::fill_device_configs_page()
 {
     const std::vector<std::string> &configs = core::ConfigLoader::get_configs(m_current_dev->name);
 
-    for (const std::string &config : configs)
+    for (const std::string &config_name : configs)
     {
         Gtk::Button *config_button = create_button_with_icon(
-            config, DEFAULT_JSON_ICON, Gtk::Align::START, Gtk::Align::START, m_device_configs_page,
-            [this, config]()
+            config_name, DEFAULT_JSON_ICON, Gtk::Align::START, Gtk::Align::START, m_device_configs_page,
+            [this, config_name]()
             {
                 utils::UIHelper::clear_box(m_device_configuration_page);
 
-                m_current_dev_config_name = config;
+                m_current_dev_config_name = config_name;
+                for (auto &config : m_current_dev->configs)
+                {
+                    if (config.config_name == config_name)
+                    {
+                        m_current_dev->current_config = &config;
+                    }
+                }
 
                 fill_device_configuration_page();
 
@@ -272,9 +279,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_stop_button->set_sensitive(sensitive);
 
-    dcpage.top_save_button = create_button_with_icon(DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign,
-                                                     valign, dcpage.top_ctrl_button_box,
-                                                     [this]() { core::ConfigLoader::export_remaps(*m_current_dev); });
+    dcpage.top_save_button = create_button_with_icon(
+        DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
+        [this]() { core::ConfigLoader::export_remaps(*m_current_dev, m_current_dev_config_name); });
 
     dcpage.top_box->append(*dcpage.top_ctrl_button_box);
 }
