@@ -21,6 +21,8 @@ namespace utils
             }
             static inline void flush_err_buffer()
             {
+                std::cerr.flush();
+
                 std::string msg;
                 std::shared_ptr<ui::ErrorWindow> dlg;
                 {
@@ -32,12 +34,9 @@ namespace utils
 
                 if (msg.empty() || !dlg) return;
 
-                std::cerr << "[flush] scheduling show_window, msg_len=" << msg.size() << "\n";
-
                 Glib::MainContext::get_default()->invoke(
                     [dlg, msg]() -> bool
                     {
-                        std::cerr << "[invoke callback] running, thread=main\n";
                         dlg->show_window(msg);
                         return false;
                     },
