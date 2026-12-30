@@ -120,11 +120,10 @@ void core::Remapper::start_remapping(core::Device &dev)
                     {
                         if (due <= std::chrono::steady_clock::now())
                         {
-                            // TODO: if macro has a key press, but doesnt have release - add release after press
                             libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
                             libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
                         }
-                        else
+                        else // action has a delay, so add it in queue
                         {
                             queue.push_back({action, due});
                         }
