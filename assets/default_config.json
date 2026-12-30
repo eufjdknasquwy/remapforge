@@ -5,5 +5,5 @@
 		"output": "KEY_SPACE",
 		"target_uinput": "keyboard + mouse",
         "triggered_on": "press"
-	},
+	}
 ]
