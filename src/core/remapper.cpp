@@ -72,6 +72,11 @@ void core::Remapper::start_remapping(core::Device &dev)
         {
             if (rc == LIBEVDEV_READ_STATUS_SYNC)
             {
+                auto it_sync = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
+                if (it_sync != dev.all_remaps.all_remap_codes.end())
+                {
+                    continue;
+                }
                 libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
                 continue;
             }
@@ -82,16 +87,16 @@ void core::Remapper::start_remapping(core::Device &dev)
                 continue;
             }
 
-            bool trigger = false;
-
-            if (ev.type == EV_KEY && ev.value == dev.current_config->triggered_on) trigger = true;
-            if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
-            if (ev.type == EV_ABS) trigger = true;
-
-            if (trigger)
+            auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
+            if (it != dev.all_remaps.all_remap_codes.end())
             {
-                auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
-                if (it != dev.all_remaps.all_remap_codes.end())
+                bool trigger = false;
+                if (ev.type == EV_KEY && ev.value == dev.current_config->triggered_on) trigger = true;
+                else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0)
+                    trigger = true;
+                else if (ev.type == EV_ABS) trigger = true;
+
+                if (trigger)
                 {
                     const struct core::Macro &macro = it->second;
                     auto due = std::chrono::steady_clock::now();
@@ -112,9 +117,10 @@ void core::Remapper::start_remapping(core::Device &dev)
                             }
                         }
                     }
-
-                    continue;
                 }
+
+                libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                continue;
             }
 
             libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
