@@ -41,7 +41,6 @@ void core::Remapper::start_remapping(core::Device &dev)
     const auto &uidev = dev.virtual_device->uidev;
     int fd = libevdev_get_fd(dev.dev);
 
-    struct input_event ev;
     std::deque<struct ScheduledAction> queue;
 
     const auto flush_due = [&]()
@@ -67,75 +66,87 @@ void core::Remapper::start_remapping(core::Device &dev)
     {
         flush_due();
 
-        int timeout_ms = 5;
-        if (!queue.empty())
+        struct input_event ev;
+        int rc;
+        while ((rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev)) >= 0)
         {
-            auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(queue.front().due -
-                                                                              std::chrono::steady_clock::now())
-                            .count();
-            if (wait < 0) wait = 0;
-            timeout_ms = static_cast<int>(std::min<long long>(wait, 5));
+            if (rc == LIBEVDEV_READ_STATUS_SYNC)
+            {
+                libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
+                continue;
+            }
+
+            if (ev.type == EV_SYN)
+            {
+                libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
+                continue;
+            }
+
+            bool trigger = false;
+
+            if (ev.type == EV_KEY && ev.value == dev.current_config->triggered_on) trigger = true;
+            if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
+            if (ev.type == EV_ABS) trigger = true;
+
+            if (trigger)
+            {
+                auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
+                if (it != dev.all_remaps.all_remap_codes.end())
+                {
+                    const struct core::Macro &macro = it->second;
+                    auto due = std::chrono::steady_clock::now();
+
+                    for (const struct core::MacroAction &action : macro.actions)
+                    {
+                        if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
+                        if (action.code != 0)
+                        {
+                            if (due <= std::chrono::steady_clock::now())
+                            {
+                                libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
+                                libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                            }
+                            else
+                            {
+                                queue.push_back({action, due});
+                            }
+                        }
+                    }
+
+                    continue;
+                }
+            }
+
+            libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
         }
 
-        struct pollfd pfd{.fd = fd, .events = POLLIN};
-        int pr = poll(&pfd, 1, timeout_ms);
-        if (pr < 0)
+        if (rc == -EAGAIN)
         {
-            if (errno == EINTR) continue;
-            break;
-        }
-        if (pr == 0) continue;
+            int timeout_ms = 5;
+            if (!queue.empty())
+            {
+                auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(queue.front().due -
+                                                                                  std::chrono::steady_clock::now())
+                                .count();
+                if (wait < 0) wait = 0;
+                timeout_ms = static_cast<int>(std::min<long long>(wait, 5));
+            }
 
-        int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev);
-        if (rc == -EAGAIN) continue;
-        if (rc < 0)
+            struct pollfd pfd{.fd = fd, .events = POLLIN};
+            int pr = poll(&pfd, 1, timeout_ms);
+
+            if (pr < 0)
+            {
+                if (errno == EINTR) continue;
+                *(dev.remapping_on) = false;
+                break;
+            }
+        }
+        else
         {
             *(dev.remapping_on) = false;
             break;
         }
-
-        if (ev.type == EV_SYN)
-        {
-            libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-            continue;
-        }
-
-        bool trigger = false;
-        if (ev.type == EV_KEY && ev.value == dev.current_config->triggered_on) trigger = true;
-        else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
-        else if (ev.type == EV_ABS) trigger = true;
-
-        if (trigger)
-        {
-            auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
-            if (it != dev.all_remaps.all_remap_codes.end())
-            {
-                const struct core::Macro &macro = it->second;
-
-                auto due = std::chrono::steady_clock::now();
-                for (const struct core::MacroAction &action : macro.actions)
-                {
-                    if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
-                    if (action.code != 0)
-                    {
-                        if (due <= std::chrono::steady_clock::now())
-                        {
-                            libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
-                            libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                        }
-                        else // action has a delay, so add it in queue
-                        {
-                            queue.push_back({action, due});
-                        }
-                    }
-                }
-
-                continue;
-            }
-        }
-
-        libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
-        libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
     }
 }
 void core::Remapper::stop_remapping(core::Device &dev)
