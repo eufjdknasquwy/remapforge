@@ -2,6 +2,7 @@
 #include "core/config_loader.h"
 #include "core/device_handler.h"
 #include "core/enums.h"
+#include "core/input_codes.h"
 #include "core/output_parser.h"
 #include "core/structs.h"
 #include "utils/logger.h"
@@ -14,8 +15,8 @@
 #include <libudev.h>
 #include <linux/input-event-codes.h>
 #include <poll.h>
+#include <thread>
 #include <unistd.h>
-std::atomic<bool> core::Remapper::s_remapping_on{false};
 void core::Remapper::setup_remapping(core::Device &dev)
 {
     if (!dev.virtual_device) core::DeviceHandler::create_virtual_dev(dev);
@@ -87,7 +88,17 @@ void core::Remapper::start_remapping(core::Device &dev)
                 continue;
             }
 
-            auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
+            unsigned int logical_code = ev.code;
+            if (ev.type == EV_REL)
+            {
+                unsigned int virtual_code = get_wheel_virtual_code(ev);
+                if (virtual_code != 0)
+                {
+                    logical_code = virtual_code;
+                }
+            }
+
+            auto it = dev.all_remaps.all_remap_codes.find({ev.type, logical_code});
             if (it != dev.all_remaps.all_remap_codes.end())
             {
                 if (get_trigger(ev))
@@ -155,9 +166,18 @@ void core::Remapper::stop_remapping(core::Device &dev)
 }
 core::RecordResult core::Remapper::read_input(core::Device &dev)
 {
+    std::this_thread::sleep_for(std::chrono::milliseconds(150)); // wait before grabbing device/recording input
+
     struct GrabGuard guard{dev.dev};
 
     if (libevdev_grab(dev.dev, LIBEVDEV_GRAB) < 0) return {};
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    struct input_event ev;
+    while (libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL, &ev) >= 0)
+    {
+    }
 
     int fd = libevdev_get_fd(dev.dev);
     auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(DEFAULT_RECORD_INPUT_TIMEOUT);
@@ -172,14 +192,12 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
         struct pollfd pfd{.fd = fd, .events = POLLIN};
 
         int pr = poll(&pfd, 1, static_cast<int>(remaining));
-        if (pr == 0) break; // timeout
+        if (pr == 0) break;
         if (pr < 0)
         {
             if (errno == EINTR) continue;
             break;
         }
-
-        struct input_event ev;
 
         int rc = libevdev_next_event(dev.dev, LIBEVDEV_READ_FLAG_NORMAL | LIBEVDEV_READ_FLAG_BLOCKING, &ev);
         if (rc == -EAGAIN) continue;
@@ -189,19 +207,85 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
         {
             result.done = true;
             result.ev = ev;
+
+            if (ev.type == EV_REL)
+            {
+                unsigned int virtual_code = get_wheel_virtual_code(ev);
+
+                if (virtual_code != 0)
+                {
+                    result.ev.code = virtual_code;
+                }
+            }
+
             break;
         }
     }
 
     return result;
 }
-bool core::Remapper::get_trigger(struct input_event &ev)
+bool core::Remapper::get_trigger(const struct input_event &ev)
 {
     bool trigger = false;
 
     if (ev.type == EV_KEY && ev.value == 1) trigger = true;
-    else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
-    else if (ev.type == EV_ABS) trigger = true;
+    if (ev.type == EV_REL &&
+        (ev.code == REL_WHEEL || ev.code == REL_HWHEEL || ev.code == REL_WHEEL_HI_RES ||
+         ev.code == REL_HWHEEL_HI_RES) &&
+        ev.value != 0)
+        trigger = true;
+    if (ev.type == EV_ABS) trigger = true;
 
     return trigger;
+}
+unsigned int core::Remapper::get_wheel_virtual_code(const struct input_event &ev)
+{
+    if (ev.type != EV_REL) return 0;
+
+    switch (ev.code)
+    {
+        case REL_WHEEL:
+        {
+            if (ev.value > 0) return core::WHEEL_UP;
+            if (ev.value < 0) return core::WHEEL_DOWN;
+            break;
+        }
+        case REL_HWHEEL:
+        {
+            if (ev.value > 0) return core::WHEEL_RIGHT;
+            if (ev.value < 0) return core::WHEEL_LEFT;
+            break;
+        }
+        case REL_WHEEL_HI_RES:
+        {
+            if (ev.value > 0) return core::WHEEL_HI_RES_UP;
+            if (ev.value < 0) return core::WHEEL_HI_RES_DOWN;
+            break;
+        }
+        case REL_HWHEEL_HI_RES:
+        {
+            if (ev.value > 0) return core::WHEEL_HI_RES_RIGHT;
+            if (ev.value < 0) return core::WHEEL_HI_RES_LEFT;
+            break;
+        }
+    }
+
+    return 0;
+}
+std::string core::Remapper::wheel_event_code_get_name(const struct input_event &ev)
+{
+    if (ev.type != EV_REL) return "";
+
+    switch (ev.code)
+    {
+        case core::WHEEL_HI_RES_UP:
+        case core::WHEEL_UP:           return "WHEEL_UP";
+        case core::WHEEL_HI_RES_DOWN:
+        case core::WHEEL_DOWN:         return "WHEEL_DOWN";
+        case core::WHEEL_HI_RES_RIGHT:
+        case core::WHEEL_RIGHT:        return "WHEEL_RIGHT";
+        case core::WHEEL_HI_RES_LEFT:
+        case core::WHEEL_LEFT:         return "WHEEL_LEFT";
+        default:                       return "";
+    }
 }

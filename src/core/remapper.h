@@ -1,5 +1,4 @@
 #include "core/structs.h"
-#include <atomic>
 #include <libevdev/libevdev.h>
 namespace core
 {
@@ -13,11 +12,7 @@ namespace core
             static void stop_remapping(core::Device &dev);
 
             static core::RecordResult read_input(core::Device &dev);
-
-            static inline bool get_remapping_on()
-            {
-                return s_remapping_on;
-            };
+            static std::string wheel_event_code_get_name(const struct input_event &ev);
 
         private:
             struct GrabGuard
@@ -37,8 +32,7 @@ namespace core
 
             static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
-            static std::atomic<bool> s_remapping_on; // toggles remapping
-
-            static bool get_trigger(struct input_event &ev);
+            static bool get_trigger(const struct input_event &ev);
+            static unsigned int get_wheel_virtual_code(const struct input_event &ev);
     };
 } // namespace core

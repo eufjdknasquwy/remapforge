@@ -1,5 +1,6 @@
 #include "core/output_parser.h"
 #include "core/enums.h"
+#include "core/input_codes.h"
 #include "core/structs.h"
 #include "utils/logger.h"
 #include <algorithm>
@@ -37,6 +38,15 @@ void core::OutputParser::parse_string_remaps(core::Device &dev)
 }
 struct core::EventKey core::OutputParser::parse_input_code(struct core::Device &dev, const std::string &input)
 {
+    if (input == "WHEEL_UP") return {EV_REL, core::WHEEL_UP};
+    if (input == "WHEEL_DOWN") return {EV_REL, core::WHEEL_DOWN};
+    if (input == "WHEEL_LEFT") return {EV_REL, core::WHEEL_LEFT};
+    if (input == "WHEEL_RIGHT") return {EV_REL, core::WHEEL_RIGHT};
+    if (input == "WHEEL_HI_RES_UP") return {EV_REL, core::WHEEL_HI_RES_UP};
+    if (input == "WHEEL_HI_RES_DOWN") return {EV_REL, core::WHEEL_HI_RES_DOWN};
+    if (input == "WHEEL_HI_RES_LEFT") return {EV_REL, core::WHEEL_HI_RES_LEFT};
+    if (input == "WHEEL_HI_RES_RIGHT") return {EV_REL, core::WHEEL_HI_RES_RIGHT};
+
     for (unsigned int type : dev.capabilities.types)
     {
         int code = libevdev_event_code_from_name(type, input.c_str());
@@ -65,7 +75,7 @@ std::size_t core::OutputParser::parse_sequence(struct core::Device &dev, const s
     constexpr int MAX_REPEATS = 10000;
 
     const std::string too_much_depth_text = "Repeat nesting is too deep (max is " + std::to_string(MAX_DEPTH) + ")";
-    if (depth > MAX_DEPTH) throw std::runtime_error("Repeat nesting is too deep (max is 5)");
+    if (depth > MAX_DEPTH) throw std::runtime_error(too_much_depth_text);
 
     const auto resolve_event = [&](const std::string &name) -> std::pair<unsigned int, unsigned int>
     {

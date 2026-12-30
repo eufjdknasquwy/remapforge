@@ -216,8 +216,6 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_box->append(*config_label);
 
-    const bool sensitive = core::Remapper::get_remapping_on();
-
     dcpage.top_apply_button = create_button_with_icon(
         DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]()
@@ -265,7 +263,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
                 .detach();
         });
 
-    dcpage.top_apply_button->set_sensitive(!sensitive);
+    const bool sensitive = m_current_dev->remapping_on.get();
+
+    dcpage.top_apply_button->set_sensitive(sensitive);
 
     dcpage.top_stop_button = create_button_with_icon(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign,
                                                      valign, dcpage.top_ctrl_button_box,
@@ -277,7 +277,7 @@ void ui::MainWindow::fill_device_configuration_top_box()
                                                          dcpage.top_apply_button->set_sensitive(true);
                                                      });
 
-    dcpage.top_stop_button->set_sensitive(sensitive);
+    dcpage.top_stop_button->set_sensitive(!sensitive);
 
     dcpage.top_save_button = create_button_with_icon(
         DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
@@ -326,7 +326,7 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                     struct core::RecordResult result = core::Remapper::read_input(*m_current_dev);
 
                     Glib::signal_idle().connect_once(
-                        [this, result]()
+                        [this, &result]()
                         {
                             if (!result.done)
                             {
@@ -334,8 +334,14 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                             }
                             else
                             {
-                                const char *name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
-                                const std::string input_name = name ? name : "?";
+                                std::string name = "";
+
+                                if ((name = core::Remapper::wheel_event_code_get_name(result.ev)).empty())
+                                {
+                                    name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
+                                }
+
+                                const std::string input_name = !name.empty() ? name : "???";
 
                                 for (auto &config : m_current_dev->configs)
                                 {
@@ -473,26 +479,6 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             dcpage.bottom_right_target_dropdown->set_selected(i);
         }
     }
-    // for (struct core::Config &config : m_current_dev->configs) // sets selected target_uinput from config at the
-    // start
-    // {
-    //     if (config.config_name == m_current_dev_config_name)
-    //     {
-    //         bool found = false;
-    //
-    //         for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items(); ++i)
-    //         {
-    //             if (std::string(dcpage.bottom_right_target_dropdown_model->get_string(i)) == config.target_uinput)
-    //             {
-    //                 dcpage.bottom_right_target_dropdown->set_selected(i);
-    //                 found = true;
-    //                 break;
-    //             }
-    //         }
-    //
-    //         if (!found) dcpage.bottom_right_target_dropdown->set_selected(0);
-    //     }
-    // }
 
     dcpage.bottom_right_target_dropdown->property_selected().signal_changed().connect(
         [this]()
