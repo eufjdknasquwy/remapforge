@@ -102,7 +102,7 @@ void core::Remapper::start_remapping(core::Device &dev)
 
         bool trigger = false;
         if (ev.type == EV_KEY && ev.value == 1) trigger = true;
-        else if (ev.type == EV_REL && ev.value != 0) trigger = true;
+        else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
         else if (ev.type == EV_ABS) trigger = true;
 
         if (trigger)
