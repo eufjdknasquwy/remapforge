@@ -38,5 +38,7 @@ namespace core
             static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
             static std::atomic<bool> s_remapping_on; // toggles remapping
+
+            static bool get_trigger(struct input_event &ev);
     };
 } // namespace core

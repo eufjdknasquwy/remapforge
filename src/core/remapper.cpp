@@ -90,13 +90,7 @@ void core::Remapper::start_remapping(core::Device &dev)
             auto it = dev.all_remaps.all_remap_codes.find({ev.type, ev.code});
             if (it != dev.all_remaps.all_remap_codes.end())
             {
-                bool trigger = false;
-                if (ev.type == EV_KEY && ev.value == dev.current_config->triggered_on) trigger = true;
-                else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0)
-                    trigger = true;
-                else if (ev.type == EV_ABS) trigger = true;
-
-                if (trigger)
+                if (get_trigger(ev))
                 {
                     const struct core::Macro &macro = it->second;
                     auto due = std::chrono::steady_clock::now();
@@ -191,13 +185,7 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
         if (rc == -EAGAIN) continue;
         if (rc < 0) break;
 
-        bool captured = false;
-
-        if (ev.type == EV_KEY && ev.value == 1) captured = true;
-        else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) captured = true;
-        else if (ev.type == EV_ABS) captured = true;
-
-        if (captured)
+        if (get_trigger(ev))
         {
             result.done = true;
             result.ev = ev;
@@ -206,4 +194,14 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
     }
 
     return result;
+}
+bool core::Remapper::get_trigger(struct input_event &ev)
+{
+    bool trigger = false;
+
+    if (ev.type == EV_KEY && ev.value == 1) trigger = true;
+    else if (ev.type == EV_REL && (ev.code == REL_WHEEL || ev.code == REL_HWHEEL) && ev.value != 0) trigger = true;
+    else if (ev.type == EV_ABS) trigger = true;
+
+    return trigger;
 }
