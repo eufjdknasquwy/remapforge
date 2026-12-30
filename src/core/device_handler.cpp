@@ -142,7 +142,7 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 
     for (const struct core::Config &config : remapping_device.configs)
     {
-        if (config.config_name == remapping_device.current_config) target_uinput = config.target_uinput;
+        if (config.config_name == remapping_device.current_config_name) target_uinput = config.target_uinput;
     }
 
     switch (get_target(target_uinput))

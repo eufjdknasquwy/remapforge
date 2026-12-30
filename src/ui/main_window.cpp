@@ -218,7 +218,14 @@ void ui::MainWindow::fill_device_configuration_top_box()
             dcpage.top_apply_button->set_sensitive(false);
             dcpage.top_stop_button->set_sensitive(true);
 
-            m_current_dev->current_config = m_current_dev_config_name;
+            m_current_dev->current_config_name = m_current_dev_config_name;
+            for (auto &config : m_current_dev->configs)
+            {
+                if (config.config_name == m_current_dev->current_config_name)
+                {
+                    m_current_dev->current_config = &config;
+                }
+            }
 
             std::thread(
                 [this]()
@@ -412,51 +419,87 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
     dcpage.bottom_right_box->append(*output_label);
 
-    dcpage.bottom_right_dropdown_model = Gtk::StringList::create(
+    dcpage.bottom_right_triggered_on_dropdown_model = Gtk::StringList::create({"press", "release"});
+
+    dcpage.bottom_right_triggered_on_dropdown = Gtk::manage(new Gtk::DropDown());
+    dcpage.bottom_right_triggered_on_dropdown->set_model(dcpage.bottom_right_triggered_on_dropdown_model);
+
+    for (guint i = 0; i < dcpage.bottom_right_triggered_on_dropdown_model->get_n_items(); ++i)
+    {
+        if (std::string(dcpage.bottom_right_triggered_on_dropdown_model->get_string(i)) ==
+            m_current_dev->current_config->triggered_on_string)
+        {
+            dcpage.bottom_right_triggered_on_dropdown->set_selected(i);
+        }
+    }
+
+    dcpage.bottom_right_triggered_on_dropdown->property_selected().signal_changed().connect(
+        [this]()
+        {
+            guint idx = dcpage.bottom_right_triggered_on_dropdown->get_selected();
+
+            if (idx == GTK_INVALID_LIST_POSITION) return;
+
+            std::string chosen_triggered_on =
+                std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_triggered_on_dropdown_model)
+                    ->get_string(idx);
+
+            m_current_dev->current_config->triggered_on_string = chosen_triggered_on;
+        });
+
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_triggered_on_dropdown);
+
+    dcpage.bottom_right_target_dropdown_model = Gtk::StringList::create(
         {std::string(core::KEYBOARD_TARGET_UINPUT), std::string(core::MOUSE_TARGET_UINPUT),
          std::string(core::GAMEPAD_TARGET_UINPUT), std::string(core::KEYBOARD_MOUSE_TARGET_UINPUT),
          std::string(core::ALL_TARGET_UINPUT)});
 
-    dcpage.bottom_right_dropdown = Gtk::manage(new Gtk::DropDown());
-    dcpage.bottom_right_dropdown->set_model(dcpage.bottom_right_dropdown_model);
+    dcpage.bottom_right_target_dropdown = Gtk::manage(new Gtk::DropDown());
+    dcpage.bottom_right_target_dropdown->set_model(dcpage.bottom_right_target_dropdown_model);
 
-    for (struct core::Config &config : m_current_dev->configs) // sets selected target_uinput from config at the start
+    for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items(); ++i)
     {
-        if (config.config_name == m_current_dev_config_name)
+        if (std::string(dcpage.bottom_right_target_dropdown_model->get_string(i)) ==
+            m_current_dev->current_config->target_uinput)
         {
-            bool found = false;
-
-            for (guint i = 0; i < dcpage.bottom_right_dropdown_model->get_n_items(); ++i)
-            {
-                if (std::string(dcpage.bottom_right_dropdown_model->get_string(i)) == config.target_uinput)
-                {
-                    dcpage.bottom_right_dropdown->set_selected(i);
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found) dcpage.bottom_right_dropdown->set_selected(0);
+            dcpage.bottom_right_target_dropdown->set_selected(i);
         }
     }
+    // for (struct core::Config &config : m_current_dev->configs) // sets selected target_uinput from config at the
+    // start
+    // {
+    //     if (config.config_name == m_current_dev_config_name)
+    //     {
+    //         bool found = false;
+    //
+    //         for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items(); ++i)
+    //         {
+    //             if (std::string(dcpage.bottom_right_target_dropdown_model->get_string(i)) == config.target_uinput)
+    //             {
+    //                 dcpage.bottom_right_target_dropdown->set_selected(i);
+    //                 found = true;
+    //                 break;
+    //             }
+    //         }
+    //
+    //         if (!found) dcpage.bottom_right_target_dropdown->set_selected(0);
+    //     }
+    // }
 
-    dcpage.bottom_right_dropdown->property_selected().signal_changed().connect(
+    dcpage.bottom_right_target_dropdown->property_selected().signal_changed().connect(
         [this]()
         {
-            guint idx = dcpage.bottom_right_dropdown->get_selected();
+            guint idx = dcpage.bottom_right_target_dropdown->get_selected();
 
             if (idx == GTK_INVALID_LIST_POSITION) return;
 
             std::string chosen_target_uinput =
-                std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_dropdown_model)->get_string(idx);
+                std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_target_dropdown_model)->get_string(idx);
 
-            for (struct core::Config &config : m_current_dev->configs)
-            {
-                if (config.config_name == m_current_dev_config_name) config.target_uinput = chosen_target_uinput;
-            }
+            m_current_dev->current_config->target_uinput = chosen_target_uinput;
         });
 
-    dcpage.bottom_right_box->append(*dcpage.bottom_right_dropdown);
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_target_dropdown);
 
     dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
     dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();

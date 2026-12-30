@@ -90,12 +90,15 @@ namespace ui
 
                     Gtk::ListBox *bottom_left_listbox = nullptr;       // contains each remap listboxrow
                     Gtk::ScrolledWindow *bottom_left_scroll = nullptr; // scroll bar for remap listbox
-                    Gtk::Label *selected_remap_input = nullptr;        // shows selected remap name
 
+                    Gtk::Label *selected_remap_input = nullptr; // shows selected remap name
                     std::string selected_remap_name = "";
 
-                    Gtk::DropDown *bottom_right_dropdown = nullptr; // dropdown for target_uinput selection
-                    std::shared_ptr<Gtk::StringList> bottom_right_dropdown_model =
+                    Gtk::DropDown *bottom_right_target_dropdown = nullptr; // dropdown for target_uinput selection
+                    std::shared_ptr<Gtk::StringList> bottom_right_target_dropdown_model =
+                        nullptr; // dropdown list. contains all target_uinput types
+                    Gtk::DropDown *bottom_right_triggered_on_dropdown = nullptr; // dropdown for target_uinput selection
+                    std::shared_ptr<Gtk::StringList> bottom_right_triggered_on_dropdown_model =
                         nullptr;                                    // dropdown list. contains all target_uinput types
                     Gtk::TextView *bottom_right_textview = nullptr; // a multiline remap editor
                     std::shared_ptr<Gtk::TextBuffer> bottom_right_textview_buffer =
