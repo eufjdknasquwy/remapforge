@@ -272,9 +272,9 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_stop_button->set_sensitive(sensitive);
 
-    dcpage.top_save_button = create_button_with_icon(
-        DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
-        [this]() { core::ConfigLoader::export_remaps(*m_current_dev, m_current_dev_config_name); });
+    dcpage.top_save_button = create_button_with_icon(DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign,
+                                                     valign, dcpage.top_ctrl_button_box,
+                                                     [this]() { core::ConfigLoader::export_remaps(*m_current_dev); });
 
     dcpage.top_box->append(*dcpage.top_ctrl_button_box);
 }
