@@ -24,6 +24,8 @@ namespace core
             {
                     TokenType type;
                     std::string text;
+
+                    bool operator==(const Token &) const = default;
             };
 
             static struct core::EventKey parse_input_code(struct core::Device &dev, const std::string &input);

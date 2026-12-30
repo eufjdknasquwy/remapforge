@@ -2,6 +2,7 @@
 #include "core/enums.h"
 #include "core/structs.h"
 #include "utils/logger.h"
+#include <algorithm>
 #include <libevdev/libevdev.h>
 #include <linux/input-event-codes.h>
 #include <sstream>
@@ -50,7 +51,7 @@ struct core::Macro core::OutputParser::parse_output_macro(struct core::Device &d
 
     struct core::Macro macros;
 
-    auto resolve_event = [&](const std::string &name) -> std::pair<unsigned int, unsigned int>
+    const auto resolve_event = [&](const std::string &name) -> std::pair<unsigned int, unsigned int>
     {
         for (unsigned int type : dev.capabilities.types)
         {
@@ -70,12 +71,27 @@ struct core::Macro core::OutputParser::parse_output_macro(struct core::Device &d
 
             const Token &token = token_line[i];
 
+            const auto has_pair = [token, token_line]() -> bool
+            {
+                enum TokenType inverted_token_type =
+                    token.type == TokenType::PRESS ? TokenType::RELEASE : TokenType::PRESS;
+                std::string inverted_token_text = inverted_token_type == TokenType::PRESS ? "press" : "release";
+                struct Token inverted_token{inverted_token_type, inverted_token_text};
+
+                auto it = std::find(token_line.begin(), token_line.end(), inverted_token);
+                if (it != token_line.end())
+                {
+                    return true; // has pair
+                }
+                return false; // has no pair
+            };
+
             if (token.type == TokenType::PRESS || token.type == TokenType::RELEASE)
             {
                 macro.value = token.type == TokenType::RELEASE ? 0 : 1;
                 ++i;
 
-                if (i >= token_line.size() || token_line[i].type != TokenType::KEY) // expected key after action
+                if (i >= token_line.size() || token_line[i].type != TokenType::KEY) // no key specified after action
                 {
                     throw std::runtime_error("Expected key after 'press' or 'release'");
                 }
@@ -85,15 +101,18 @@ struct core::Macro core::OutputParser::parse_output_macro(struct core::Device &d
                 macro.code = code;
 
                 if (macro.code == 0 && macro.type == EV_KEY)
+                {
                     throw std::runtime_error("Unknown key: " + token_line[i].text);
+                }
 
                 ++i;
 
                 int repeats = 1;
 
-                if (i < token_line.size() && token_line[i].type == TokenType::STAR)
+                if (i < token_line.size() && token_line[i].type == TokenType::STAR) // check if there is a '*' after key
                 {
-                    if (i + 1 >= token_line.size() || token_line[i + 1].type != TokenType::NUM)
+                    if (i + 1 >= token_line.size() ||
+                        token_line[i + 1].type != TokenType::NUM) // no number found after '*'
                     {
                         throw std::runtime_error("Expected number after '*'");
                     }
@@ -103,8 +122,19 @@ struct core::Macro core::OutputParser::parse_output_macro(struct core::Device &d
 
                 for (int r = 0; r < repeats; ++r)
                 {
-                    core::MacroAction m = macro;
+                    struct core::MacroAction m = macro;
                     macros.actions.push_back(std::move(m));
+
+                    if (!has_pair()) // make sure press or release has a pair
+                    {
+                        struct core::MacroAction im = macro;
+                        im.value = im.value ^ 1;
+                        macros.actions.push_back(std::move(im));
+
+                        utils::Logger::log(
+                            core::LogLevel::Warning,
+                            "Output has press or release key without a pair, pair has been created automatically");
+                    }
                 }
 
                 continue;

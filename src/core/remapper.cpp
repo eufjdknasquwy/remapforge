@@ -5,6 +5,7 @@
 #include "core/output_parser.h"
 #include "core/structs.h"
 #include "utils/logger.h"
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <fcntl.h>
@@ -135,7 +136,7 @@ void core::Remapper::start_remapping(core::Device &dev)
         }
 
         libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);
-        if (ev.type != EV_SYN) libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+        libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
     }
 }
 void core::Remapper::stop_remapping(core::Device &dev)
