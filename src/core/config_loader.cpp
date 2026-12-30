@@ -59,13 +59,13 @@ void core::ConfigLoader::load_remaps()
             const std::string triggered_on_string = remap_entry.value("triggered_on", "press");
             const int triggered_on = triggered_on_string == "press" ? 1 : 0;
 
-            for (auto &d : core::all_devices)
+            for (auto &dev : core::all_devices)
             {
-                if (sanitize_filename(d.name) != device) continue;
+                if (sanitize_filename(dev.name) != device) continue;
 
-                d.all_remaps.all_input_strings.insert(input_string);
-                d.all_remaps.all_output_strings.insert(output_string);
-                d.all_remaps.all_remap_strings[input_string] = output_string;
+                dev.all_remaps.all_input_strings.insert(input_string);
+                dev.all_remaps.all_output_strings.insert(output_string);
+                dev.all_remaps.all_remap_strings[input_string] = output_string;
 
                 struct core::Remap remap;
                 struct core::Config config;
@@ -82,7 +82,7 @@ void core::ConfigLoader::load_remaps()
                 config.triggered_on = triggered_on;
 
                 config.remaps.push_back(std::move(remap));
-                d.configs.push_back(std::move(config));
+                dev.configs.push_back(std::move(config));
             }
         }
     }
@@ -196,18 +196,18 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
                               {"target_uinput", config.target_uinput},
                               {"triggered_on", config.triggered_on_string}});
         }
-
-        std::string json_extension = ".json";
-
-        if (config_name.find(".json") != std::string::npos)
-        {
-            json_extension = "";
-        }
-
-        const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" +
-                                        sanitize_filename(dev.name) + "/" + config_name + json_extension;
-        auto file = std::ofstream{config_path};
-
-        file << j.dump(4);
     }
+
+    std::string json_extension = ".json";
+
+    if (config_name.find(".json") != std::string::npos)
+    {
+        json_extension = "";
+    }
+
+    const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" +
+                                    sanitize_filename(dev.name) + "/" + config_name + json_extension;
+    auto file = std::ofstream{config_path};
+
+    file << j.dump(4);
 }

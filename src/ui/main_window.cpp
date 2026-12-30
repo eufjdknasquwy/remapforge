@@ -445,6 +445,7 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
                     ->get_string(idx);
 
             m_current_dev->current_config->triggered_on_string = chosen_triggered_on;
+            m_current_dev->current_config->triggered_on = chosen_triggered_on == "press" ? 1 : 0;
         });
 
     dcpage.bottom_right_box->append(*dcpage.bottom_right_triggered_on_dropdown);
