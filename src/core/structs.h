@@ -114,6 +114,8 @@ namespace core
 
             std::string config_name = "";
             std::string target_uinput = "";
+            std::string triggered_on_string = "";
+            int triggered_on = 1; // trigger remap on press/release
     };
 
     struct DeviceCapabilities
@@ -162,7 +164,8 @@ namespace core
 
             std::string name = "";
             std::string devnode = "";
-            std::string current_config = ""; // updates on pressing apply remaps button
+            std::string current_config_name = ""; // updates on apply remaps button press
+            struct core::Config *current_config;  // updates on apply remaps button press
             enum core::DeviceType type;
 
             std::shared_ptr<struct core::VirtualDevice> virtual_device = nullptr;

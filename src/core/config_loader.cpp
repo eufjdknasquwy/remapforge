@@ -56,14 +56,16 @@ void core::ConfigLoader::load_remaps()
             const std::string input_string = remap_entry.value("input", "");
             const std::string output_string = remap_entry.value("output", "");
             const std::string target_uinput = remap_entry.value("target_uinput", "keyboard + mouse");
+            const std::string triggered_on_string = remap_entry.value("triggered_on", "press");
+            const int triggered_on = triggered_on_string == "press" ? 1 : 0;
 
-            for (auto &d : core::all_devices)
+            for (auto &dev : core::all_devices)
             {
-                if (sanitize_filename(d.name) != device) continue;
+                if (sanitize_filename(dev.name) != device) continue;
 
-                d.all_remaps.all_input_strings.insert(input_string);
-                d.all_remaps.all_output_strings.insert(output_string);
-                d.all_remaps.all_remap_strings[input_string] = output_string;
+                dev.all_remaps.all_input_strings.insert(input_string);
+                dev.all_remaps.all_output_strings.insert(output_string);
+                dev.all_remaps.all_remap_strings[input_string] = output_string;
 
                 struct core::Remap remap;
                 struct core::Config config;
@@ -74,11 +76,13 @@ void core::ConfigLoader::load_remaps()
                 remap.input_string = input_string;
                 remap.output_string = output_string;
 
-                config.target_uinput = target_uinput;
                 config.config_name = remap.config_name;
+                config.target_uinput = target_uinput;
+                config.triggered_on_string = triggered_on_string;
+                config.triggered_on = triggered_on;
 
                 config.remaps.push_back(std::move(remap));
-                d.configs.push_back(std::move(config));
+                dev.configs.push_back(std::move(config));
             }
         }
     }
@@ -189,7 +193,8 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
             j.push_back(ojson{{"name", remap.remap_name},
                               {"input", remap.input_string},
                               {"output", remap.output_string},
-                              {"target_uinput", config.target_uinput}});
+                              {"target_uinput", config.target_uinput},
+                              {"triggered_on", config.triggered_on_string}});
         }
     }
 

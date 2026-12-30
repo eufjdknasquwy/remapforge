@@ -1,14 +1,9 @@
 [
 	{
-		"name": "Default remap 1",
-		"input": "BTN_LEFT",
-		"output": "BTN_RIGHT",
-		"target_uinput": "keyboard + mouse"
-	},
-	{
-		"name": "Default remap 2",
-		"input": "",
-		"output": "",
-		"target_uinput": "keyboard + mouse"
+		"name": "Default remap",
+		"input": "BTN_RIGHT",
+		"output": "KEY_SPACE",
+		"target_uinput": "keyboard + mouse",
+        "triggered_on": "press"
 	}
 ]
