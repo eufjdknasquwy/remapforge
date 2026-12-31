@@ -74,7 +74,7 @@ void core::Remapper::start_remapping(core::Device &dev)
             auto now = std::chrono::steady_clock::now();
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - repeat_last_trigger).count();
 
-            int interval = dev.current_config->repeat_interval;
+            unsigned int interval = dev.current_config->repeat_interval;
             if (interval <= 0) interval = 100;
 
             if (elapsed >= interval)
