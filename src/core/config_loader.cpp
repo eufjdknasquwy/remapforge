@@ -35,60 +35,78 @@ void core::ConfigLoader::load_remaps()
     const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
 
     std::vector<std::string> devices;
+    std::vector<std::string> configs;
+    std::map<std::string, std::vector<std::string>> device_configs;
 
     for (const auto &entry : fs::directory_iterator(config_dir))
     {
         if (entry.is_directory())
         {
+            const std::string device_name = entry.path().filename().string();
             devices.push_back(entry.path().filename().string());
+
+            for (const auto &config : fs::directory_iterator(entry))
+            {
+                const std::string config_name = config.path().filename().string();
+                device_configs[device_name].push_back(config_name);
+                if (config.is_regular_file()) configs.push_back(config_name);
+            }
         }
     }
 
     json json_remaps;
-    for (const std::string &device : devices)
+    for (const std::string &device_name : devices)
     {
-        json_remaps = nullptr;
-        load_json(json_remaps, config_dir + sanitize_filename(device) + "/config.json");
-
-        for (const auto &remap_entry : json_remaps)
+        for (const std::string config_name : device_configs[device_name])
         {
-            const std::string remap_name_string = remap_entry.value("name", "");
-            const std::string input_string = remap_entry.value("input", "");
-            const std::string output_string = remap_entry.value("output", "");
-            const std::string simulation_mode_string =
-                remap_entry.value("simulation_mode", std::string(core::SIMULATION_MODE_PRESS));
-            const std::string target_uinput_string = remap_entry.value("target_uinput", "keyboard + mouse");
-            const int repeat_interval_string = remap_entry.value("repeat_interval", 100);
+            json_remaps = nullptr;
+            load_json(json_remaps, config_dir + sanitize_filename(device_name) + "/" + config_name);
 
-            for (auto &dev : core::all_devices)
+            for (const auto &remap_entry : json_remaps)
             {
-                if (sanitize_filename(dev.name) != device) continue;
+                const std::string remap_name_string = remap_entry.value("name", "");
+                const std::string input_string = remap_entry.value("input", "");
+                const std::string output_string = remap_entry.value("output", "");
+                const std::string simulation_mode_string =
+                    remap_entry.value("simulation_mode", std::string(core::SIMULATION_MODE_PRESS));
+                const std::string target_uinput_string = remap_entry.value("target_uinput", "keyboard + mouse");
+                const int repeat_interval_string = remap_entry.value("repeat_interval", 100);
 
-                dev.all_remaps.all_input_strings.insert(input_string);
-                dev.all_remaps.all_output_strings.insert(output_string);
-                dev.all_remaps.all_remap_strings[input_string] = output_string;
+                for (auto &device : core::all_devices)
+                {
+                    if (sanitize_filename(device.name) != device_name) continue;
 
-                struct core::Remap remap;
-                struct core::Config config;
+                    device.all_remaps.all_input_strings.insert(input_string);
+                    device.all_remaps.all_output_strings.insert(output_string);
+                    device.all_remaps.all_remap_strings[input_string] = output_string;
 
-                remap.config_name = "config";
-                remap.remap_name = remap_name_string;
+                    struct core::Remap remap;
+                    struct core::Config config;
 
-                remap.input_string = input_string;
-                remap.output_string = output_string;
+                    std::string remap_config_name = config_name;
 
-                config.config_name = remap.config_name;
+                    if (remap_config_name.find(".json") != std::string::npos)    // find only .json files
+                        remap_config_name.erase(remap_config_name.length() - 5); // remove ".json"
 
-                config.simulation_mode_string = simulation_mode_string;
-                config.simulation_mode = string_sim_mode_to_enum(simulation_mode_string);
+                    remap.config_name = remap_config_name;
+                    remap.remap_name = remap_name_string;
 
-                config.target_uinput_string = target_uinput_string;
-                config.target_uinput = string_target_to_enum(target_uinput_string);
+                    remap.input_string = input_string;
+                    remap.output_string = output_string;
 
-                config.repeat_interval = repeat_interval_string;
+                    config.config_name = remap.config_name;
 
-                config.remaps.push_back(std::move(remap));
-                dev.configs.push_back(std::move(config));
+                    config.simulation_mode_string = simulation_mode_string;
+                    config.simulation_mode = string_sim_mode_to_enum(simulation_mode_string);
+
+                    config.target_uinput_string = target_uinput_string;
+                    config.target_uinput = string_target_to_enum(target_uinput_string);
+
+                    config.repeat_interval = repeat_interval_string;
+
+                    config.remaps.push_back(std::move(remap));
+                    device.configs.push_back(std::move(config));
+                }
             }
         }
     }
