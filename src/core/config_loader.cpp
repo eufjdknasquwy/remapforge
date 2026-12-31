@@ -212,6 +212,8 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
 
     for (const auto &config : dev.configs)
     {
+        if (dev.current_config_name != config.config_name) continue;
+
         for (const auto &remap : config.remaps)
         {
             j.push_back(ojson{{"name", remap.remap_name},
