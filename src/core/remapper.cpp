@@ -101,7 +101,7 @@ void core::Remapper::start_remapping(core::Device &dev)
             auto it = dev.all_remaps.all_remap_codes.find({ev.type, logical_code});
             if (it != dev.all_remaps.all_remap_codes.end())
             {
-                if (get_trigger(ev))
+                if (get_remap_trigger(ev, dev))
                 {
                     const struct core::Macro &macro = it->second;
                     auto due = std::chrono::steady_clock::now();
@@ -164,7 +164,7 @@ void core::Remapper::stop_remapping(core::Device &dev)
 {
     *(dev.remapping_on) = false;
 }
-core::RecordResult core::Remapper::read_input(core::Device &dev)
+core::RecordResult core::Remapper::read_input(const core::Device &dev)
 {
     std::this_thread::sleep_for(std::chrono::milliseconds(150)); // wait before grabbing device/recording input
 
@@ -224,19 +224,34 @@ core::RecordResult core::Remapper::read_input(core::Device &dev)
 
     return result;
 }
-bool core::Remapper::get_trigger(const struct input_event &ev)
+bool core::Remapper::get_remap_trigger(const struct input_event &ev, const struct core::Device &dev)
 {
-    bool trigger = false;
-
-    if (ev.type == EV_KEY && ev.value == 1) trigger = true;
+    if (ev.type == EV_KEY)
+    {
+        if (dev.current_config->simulation_mode == core::SimulationMode::PressRelease) return true;
+        if (dev.current_config->simulation_mode == core::SimulationMode::Press && ev.value == 1) return true;
+        if (dev.current_config->simulation_mode == core::SimulationMode::Release && ev.value == 0) return true;
+    }
     if (ev.type == EV_REL &&
         (ev.code == REL_WHEEL || ev.code == REL_HWHEEL || ev.code == REL_WHEEL_HI_RES ||
          ev.code == REL_HWHEEL_HI_RES) &&
         ev.value != 0)
-        trigger = true;
-    if (ev.type == EV_ABS) trigger = true;
+        return true;
+    if (ev.type == EV_ABS) return true;
 
-    return trigger;
+    return false;
+}
+bool core::Remapper::get_trigger(const struct input_event &ev)
+{
+    if (ev.type == EV_KEY && ev.value == 1) return true;
+    if (ev.type == EV_REL &&
+        (ev.code == REL_WHEEL || ev.code == REL_HWHEEL || ev.code == REL_WHEEL_HI_RES ||
+         ev.code == REL_HWHEEL_HI_RES) &&
+        ev.value != 0)
+        return true;
+    if (ev.type == EV_ABS) return true;
+
+    return false;
 }
 unsigned int core::Remapper::get_wheel_virtual_code(const struct input_event &ev)
 {

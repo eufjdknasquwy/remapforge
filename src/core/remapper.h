@@ -7,11 +7,11 @@ namespace core
         public:
             Remapper() = delete;
 
-            static void setup_remapping(core::Device &dev);
-            static void start_remapping(core::Device &dev);
-            static void stop_remapping(core::Device &dev);
+            static void setup_remapping(struct core::Device &dev);
+            static void start_remapping(struct core::Device &dev);
+            static void stop_remapping(struct core::Device &dev);
 
-            static core::RecordResult read_input(core::Device &dev);
+            static core::RecordResult read_input(const struct core::Device &dev);
             static std::string wheel_event_code_get_name(const struct input_event &ev);
 
         private:
@@ -32,6 +32,7 @@ namespace core
 
             static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
 
+            static bool get_remap_trigger(const struct input_event &ev, const struct core::Device &dev);
             static bool get_trigger(const struct input_event &ev);
             static unsigned int get_wheel_virtual_code(const struct input_event &ev);
     };
