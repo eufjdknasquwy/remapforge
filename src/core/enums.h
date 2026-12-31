@@ -15,4 +15,14 @@ namespace core
         Mouse,
         Gamepad
     };
+
+    enum class SimulationMode
+    {
+        Press = 1,
+        Release = 0,
+        PressRelease,
+        Repeat,
+        StickyRepeat,
+        StickyHold
+    };
 } // namespace core
