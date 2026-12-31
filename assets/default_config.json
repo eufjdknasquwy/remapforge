@@ -4,6 +4,7 @@
 		"input": "BTN_RIGHT",
 		"output": "KEY_SPACE",
         "simulation_mode": "press",
-		"target_uinput": "keyboard + mouse"
+		"target_uinput": "keyboard + mouse",
+		"repeat_interval": "100"
 	}
 ]
