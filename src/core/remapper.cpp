@@ -123,24 +123,42 @@ void core::Remapper::start_remapping(core::Device &dev)
                 const struct core::Macro &macro = it->second;
                 const auto mode = dev.current_config->simulation_mode;
 
-                if (mode == core::SimulationMode::Repeat)
+                switch (mode)
                 {
-                    if (ev.type == EV_KEY && ev.value == 1)
+                    case core::SimulationMode::Repeat:
                     {
-                        repeat_active = true;
-                        repeat_macro = &macro;
-                        repeat_last_trigger = std::chrono::steady_clock::now();
+                        if (ev.type == EV_KEY && ev.value == 1)
+                        {
+                            repeat_active = true;
+                            repeat_macro = &macro;
+                            repeat_last_trigger = std::chrono::steady_clock::now();
 
-                        execute_macro_actions(macro, uidev, queue);
+                            execute_macro_actions(macro, uidev, queue);
+                        }
+                        else if (ev.type == EV_KEY && ev.value == 0)
+                        {
+                            repeat_active = false;
+                            repeat_macro = nullptr;
+                        }
+
+                        libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                        continue;
                     }
-                    else if (ev.type == EV_KEY && ev.value == 0)
+                    case core::SimulationMode::StickyRepeat:
                     {
-                        repeat_active = false;
-                        repeat_macro = nullptr;
-                    }
+                        if (ev.type == EV_KEY && ev.value == 1)
+                        {
+                            repeat_active = !repeat_active;
+                            repeat_macro = &macro;
+                            repeat_last_trigger = std::chrono::steady_clock::now();
 
-                    libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                    continue;
+                            execute_macro_actions(macro, uidev, queue);
+                        }
+
+                        libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                        continue;
+                    }
+                    default: break;
                 }
 
                 if (get_remap_trigger(ev, dev)) execute_macro_actions(macro, uidev, queue);
