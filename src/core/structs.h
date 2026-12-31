@@ -113,9 +113,12 @@ namespace core
             std::vector<struct core::Remap> remaps;
 
             std::string config_name = "";
+
             std::string simulation_mode_string = "";
             enum core::SimulationMode simulation_mode = core::SimulationMode::Press;
+
             std::string target_uinput_string = "";
+            enum core::TargetUInput target_uinput = core::TargetUInput::KeyboardMouse;
     };
 
     struct DeviceCapabilities

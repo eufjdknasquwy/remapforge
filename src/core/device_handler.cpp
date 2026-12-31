@@ -1,5 +1,4 @@
 #include "core/device_handler.h"
-#include "core/constants.h"
 #include "core/enums.h"
 #include "core/structs.h"
 #include "utils/logger.h"
@@ -9,7 +8,6 @@
 #include <libudev.h>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 void core::DeviceHandler::find_devices() // TODO: group multiple same devnodes into one device
 {
     core::all_devices.clear();
@@ -138,21 +136,17 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
     if (!remapping_device.capabilities.types.empty()) remapping_device.capabilities.types.clear();
     if (!remapping_device.capabilities.codes.empty()) remapping_device.capabilities.codes.clear();
 
-    std::string target_uinput;
+    const std::string &target_uinput_string = remapping_device.current_config->target_uinput_string;
+    enum core::TargetUInput target_uinput = remapping_device.current_config->target_uinput;
 
-    for (const struct core::Config &config : remapping_device.configs)
-    {
-        if (config.config_name == remapping_device.current_config_name) target_uinput = config.target_uinput;
-    }
-
-    switch (get_target(target_uinput))
+    switch (target_uinput)
     {
         case TargetUInput::Keyboard:      enable_keyboard(dev); break;
         case TargetUInput::Mouse:         enable_mouse(dev); break;
         case TargetUInput::Gamepad:       enable_gamepad(dev); break;
         case TargetUInput::KeyboardMouse: enable_km(dev); break;
         case TargetUInput::All:           enable_all(dev); break;
-        default: throw std::runtime_error("Unknown target_uinput type: " + target_uinput); break;
+        default: throw std::runtime_error("Unknown target_uinput type: " + target_uinput_string); break;
     }
 
     for (unsigned int type = 0; type <= EV_MAX; ++type)
@@ -202,16 +196,6 @@ void core::DeviceHandler::delete_virtual_dev(core::Device &dev)
 
     dev.virtual_device->destroy();
     dev.virtual_device.reset();
-}
-enum core::DeviceHandler::TargetUInput core::DeviceHandler::get_target(const std::string &target)
-{
-    if (target == core::KEYBOARD_TARGET_UINPUT) return TargetUInput::Keyboard;
-    if (target == core::MOUSE_TARGET_UINPUT) return TargetUInput::Mouse;
-    if (target == core::GAMEPAD_TARGET_UINPUT) return TargetUInput::Gamepad;
-    if (target == core::KEYBOARD_MOUSE_TARGET_UINPUT) return TargetUInput::KeyboardMouse;
-    if (target == core::ALL_TARGET_UINPUT) return TargetUInput::All;
-
-    return TargetUInput::Unknown;
 }
 void core::DeviceHandler::enable_key(libevdev *dev, unsigned int code)
 {

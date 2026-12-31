@@ -1,9 +1,12 @@
 #pragma once
+#include "core/enums.h"
 #include <string>
 #include <string_view>
 namespace core
 {
     std::string get_home_dir();
+    enum core::SimulationMode string_sim_mode_to_enum(const std::string &mode);
+    enum core::TargetUInput string_target_to_enum(const std::string &target);
 
     inline constexpr std::string PROJECT_NAME_STRING = std::string(PROJECT_NAME);
     inline constexpr std::string PROJECT_GENERIC_NAME_STRING = std::string(PROJECT_GENERIC_NAME);

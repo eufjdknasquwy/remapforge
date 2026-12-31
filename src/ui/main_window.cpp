@@ -455,20 +455,8 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
                             std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_sim_modes_dropdown_model)
                                 ->get_string(idx);
 
-                        enum core::SimulationMode chosen_simulation_mode;
-
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_PRESS)
-                            chosen_simulation_mode = core::SimulationMode::Press;
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_RELEASE)
-                            chosen_simulation_mode = core::SimulationMode::Release;
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_PRESS_AND_RELEASE)
-                            chosen_simulation_mode = core::SimulationMode::PressRelease;
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_REPEAT)
-                            chosen_simulation_mode = core::SimulationMode::Repeat;
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_STICKY_REPEAT)
-                            chosen_simulation_mode = core::SimulationMode::StickyRepeat;
-                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_STICKY_HOLD)
-                            chosen_simulation_mode = core::SimulationMode::StickyHold;
+                        enum core::SimulationMode chosen_simulation_mode =
+                            core::string_sim_mode_to_enum(chosen_simulation_mode_string);
 
                         m_current_dev->current_config->simulation_mode = chosen_simulation_mode;
                     });

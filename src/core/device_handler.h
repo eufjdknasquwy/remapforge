@@ -12,21 +12,9 @@ namespace core
             static void delete_virtual_dev(core::Device &remapping_device);
 
         private:
-            enum class TargetUInput
-            {
-                Keyboard,
-                Mouse,
-                Gamepad,
-                KeyboardMouse,
-                All,
-                Unknown
-            };
-
             static bool is_mouse(struct libevdev *d);
             static bool is_keyboard(struct libevdev *d);
             static bool is_gamepad(struct libevdev *d);
-
-            static enum TargetUInput get_target(const std::string &target);
 
             static void enable_key(struct libevdev *dev, unsigned int code);
             static void enable_rel(struct libevdev *dev, unsigned int code);

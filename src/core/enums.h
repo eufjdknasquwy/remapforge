@@ -23,6 +23,17 @@ namespace core
         PressRelease,
         Repeat,
         StickyRepeat,
-        StickyHold
+        StickyHold,
+        Unknown
+    };
+
+    enum class TargetUInput
+    {
+        Keyboard,
+        Mouse,
+        Gamepad,
+        KeyboardMouse,
+        All,
+        Unknown
     };
 } // namespace core

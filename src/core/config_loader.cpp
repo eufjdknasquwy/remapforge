@@ -55,9 +55,9 @@ void core::ConfigLoader::load_remaps()
             const std::string remap_name_string = remap_entry.value("name", "");
             const std::string input_string = remap_entry.value("input", "");
             const std::string output_string = remap_entry.value("output", "");
+            const std::string simulation_mode =
+                remap_entry.value("simulation_mode", std::string(core::SIMULATION_MODE_PRESS));
             const std::string target_uinput = remap_entry.value("target_uinput", "keyboard + mouse");
-            const std::string triggered_on_string = remap_entry.value("triggered_on", "press");
-            const int triggered_on = triggered_on_string == "press" ? 1 : 0;
 
             for (auto &dev : core::all_devices)
             {
@@ -77,9 +77,12 @@ void core::ConfigLoader::load_remaps()
                 remap.output_string = output_string;
 
                 config.config_name = remap.config_name;
-                config.target_uinput = target_uinput;
-                config.triggered_on_string = triggered_on_string;
-                config.triggered_on = triggered_on;
+
+                config.simulation_mode_string = simulation_mode;
+                config.simulation_mode = string_sim_mode_to_enum(simulation_mode);
+
+                config.target_uinput_string = target_uinput;
+                config.target_uinput = string_target_to_enum(target_uinput);
 
                 config.remaps.push_back(std::move(remap));
                 dev.configs.push_back(std::move(config));
@@ -193,8 +196,8 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
             j.push_back(ojson{{"name", remap.remap_name},
                               {"input", remap.input_string},
                               {"output", remap.output_string},
-                              {"target_uinput", config.target_uinput},
-                              {"triggered_on", config.triggered_on_string}});
+                              {"simulation_mode", config.simulation_mode_string},
+                              {"target_uinput", config.target_uinput_string}});
         }
     }
 
