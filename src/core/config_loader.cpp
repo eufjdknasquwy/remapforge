@@ -55,9 +55,10 @@ void core::ConfigLoader::load_remaps()
             const std::string remap_name_string = remap_entry.value("name", "");
             const std::string input_string = remap_entry.value("input", "");
             const std::string output_string = remap_entry.value("output", "");
-            const std::string simulation_mode =
+            const std::string simulation_mode_string =
                 remap_entry.value("simulation_mode", std::string(core::SIMULATION_MODE_PRESS));
-            const std::string target_uinput = remap_entry.value("target_uinput", "keyboard + mouse");
+            const std::string target_uinput_string = remap_entry.value("target_uinput", "keyboard + mouse");
+            const std::string repeat_interval_string = remap_entry.value("repeat_interval", "100");
 
             for (auto &dev : core::all_devices)
             {
@@ -78,11 +79,13 @@ void core::ConfigLoader::load_remaps()
 
                 config.config_name = remap.config_name;
 
-                config.simulation_mode_string = simulation_mode;
-                config.simulation_mode = string_sim_mode_to_enum(simulation_mode);
+                config.simulation_mode_string = simulation_mode_string;
+                config.simulation_mode = string_sim_mode_to_enum(simulation_mode_string);
 
-                config.target_uinput_string = target_uinput;
-                config.target_uinput = string_target_to_enum(target_uinput);
+                config.target_uinput_string = target_uinput_string;
+                config.target_uinput = string_target_to_enum(target_uinput_string);
+
+                config.repeat_interval = std::stoi(repeat_interval_string);
 
                 config.remaps.push_back(std::move(remap));
                 dev.configs.push_back(std::move(config));

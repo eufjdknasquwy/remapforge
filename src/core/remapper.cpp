@@ -42,6 +42,10 @@ void core::Remapper::start_remapping(core::Device &dev)
     const auto &uidev = dev.virtual_device->uidev;
     int fd = libevdev_get_fd(dev.dev);
 
+    bool repeat_active = false;
+    const struct core::Macro *repeat_macro = nullptr;
+    auto repeat_last_trigger = std::chrono::steady_clock::now();
+
     std::deque<struct ScheduledAction> queue;
 
     const auto flush_due = [&]()
@@ -65,6 +69,21 @@ void core::Remapper::start_remapping(core::Device &dev)
 
     while (*(dev.remapping_on))
     {
+        if (repeat_active && repeat_macro)
+        {
+            auto now = std::chrono::steady_clock::now();
+            auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - repeat_last_trigger).count();
+
+            int interval = dev.current_config->repeat_interval;
+            if (interval <= 0) interval = 100;
+
+            if (elapsed >= interval)
+            {
+                execute_macro_actions(*repeat_macro, uidev, queue);
+                repeat_last_trigger = now;
+            }
+        }
+
         flush_due();
 
         struct input_event ev;
@@ -101,28 +120,30 @@ void core::Remapper::start_remapping(core::Device &dev)
             auto it = dev.all_remaps.all_remap_codes.find({ev.type, logical_code});
             if (it != dev.all_remaps.all_remap_codes.end())
             {
-                if (get_remap_trigger(ev, dev))
-                {
-                    const struct core::Macro &macro = it->second;
-                    auto due = std::chrono::steady_clock::now();
+                const struct core::Macro &macro = it->second;
+                const auto mode = dev.current_config->simulation_mode;
 
-                    for (const struct core::MacroAction &action : macro.actions)
+                if (mode == core::SimulationMode::Repeat)
+                {
+                    if (ev.type == EV_KEY && ev.value == 1)
                     {
-                        if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
-                        if (action.code != 0)
-                        {
-                            if (due <= std::chrono::steady_clock::now())
-                            {
-                                libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
-                                libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                            }
-                            else
-                            {
-                                queue.push_back({action, due});
-                            }
-                        }
+                        repeat_active = true;
+                        repeat_macro = &macro;
+                        repeat_last_trigger = std::chrono::steady_clock::now();
+
+                        execute_macro_actions(macro, uidev, queue);
                     }
+                    else if (ev.type == EV_KEY && ev.value == 0)
+                    {
+                        repeat_active = false;
+                        repeat_macro = nullptr;
+                    }
+
+                    libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+                    continue;
                 }
+
+                if (get_remap_trigger(ev, dev)) execute_macro_actions(macro, uidev, queue);
 
                 libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
                 continue;
@@ -163,6 +184,28 @@ void core::Remapper::start_remapping(core::Device &dev)
 void core::Remapper::stop_remapping(core::Device &dev)
 {
     *(dev.remapping_on) = false;
+}
+void core::Remapper::execute_macro_actions(const struct core::Macro &macro, const struct libevdev_uinput *uidev,
+                                           std::deque<struct ScheduledAction> &queue)
+{
+    auto due = std::chrono::steady_clock::now();
+
+    for (const struct core::MacroAction &action : macro.actions)
+    {
+        if (action.delay_ms > 0) due += std::chrono::milliseconds(action.delay_ms);
+        if (action.code != 0)
+        {
+            if (due <= std::chrono::steady_clock::now())
+            {
+                libevdev_uinput_write_event(uidev, action.type, action.code, action.value);
+                libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
+            }
+            else
+            {
+                queue.push_back({action, due});
+            }
+        }
+    }
 }
 core::RecordResult core::Remapper::read_input(const core::Device &dev)
 {

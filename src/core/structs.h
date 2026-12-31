@@ -119,6 +119,8 @@ namespace core
 
             std::string target_uinput_string = "";
             enum core::TargetUInput target_uinput = core::TargetUInput::KeyboardMouse;
+
+            int repeat_interval = 100;
     };
 
     struct DeviceCapabilities

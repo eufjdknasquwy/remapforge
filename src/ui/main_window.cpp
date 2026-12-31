@@ -482,6 +482,7 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             m_current_dev->current_config->simulation_mode_string)
         {
             dcpage.bottom_right_sim_modes_dropdown->set_selected(i);
+            break;
         }
     }
 
@@ -517,6 +518,7 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             m_current_dev->current_config->target_uinput_string)
         {
             dcpage.bottom_right_target_dropdown->set_selected(i);
+            break;
         }
     }
 
