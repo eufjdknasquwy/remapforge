@@ -524,6 +524,27 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
     dcpage.bottom_right_box->append(*dcpage.bottom_right_target_dropdown);
 
+    dcpage.bottom_right_repeat_interval_label = Gtk::manage(new Gtk::Label());
+    dcpage.bottom_right_repeat_interval_label->set_label(
+        std::to_string(m_current_dev->current_config->repeat_interval));
+
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_repeat_interval_label);
+
+    dcpage.bottom_right_repeat_interval_scale = Gtk::manage(new Gtk::Scale(Gtk::Orientation::HORIZONTAL));
+    dcpage.bottom_right_repeat_interval_scale->set_range(1, 5000);
+    dcpage.bottom_right_repeat_interval_scale->set_digits(0);
+    dcpage.bottom_right_repeat_interval_scale->set_increments(1, 1);
+    dcpage.bottom_right_repeat_interval_scale->signal_value_changed().connect(
+        [this]()
+        {
+            int interval = dcpage.bottom_right_repeat_interval_scale->get_value();
+            dcpage.bottom_right_repeat_interval_label->set_label(std::to_string(interval));
+            m_current_dev->current_config->repeat_interval = interval;
+        });
+    dcpage.bottom_right_repeat_interval_scale->set_value(m_current_dev->current_config->repeat_interval);
+
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_repeat_interval_scale);
+
     dcpage.bottom_right_textview = Gtk::manage(new Gtk::TextView());
     dcpage.bottom_right_textview_buffer = dcpage.bottom_right_textview->get_buffer();
     dcpage.bottom_right_textview->set_wrap_mode(Gtk::WrapMode::WORD);

@@ -102,6 +102,9 @@ namespace ui
                     std::shared_ptr<Gtk::StringList> bottom_right_target_dropdown_model =
                         nullptr; // dropdown list. contains all target_uinput types
 
+                    Gtk::Label *bottom_right_repeat_interval_label = nullptr; // label that shows current scale value
+                    Gtk::Scale *bottom_right_repeat_interval_scale = nullptr; // scale for editing repeat interval
+
                     Gtk::TextView *bottom_right_textview = nullptr; // a multiline remap editor
                     std::shared_ptr<Gtk::TextBuffer> bottom_right_textview_buffer =
                         nullptr;                                        // a text that is displayed in textview
