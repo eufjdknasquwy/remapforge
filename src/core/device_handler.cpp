@@ -154,7 +154,7 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
         if (type == EV_SYN) continue;
         if (!libevdev_has_event_type(src, type)) continue;
 
-        // libevdev_enable_event_type(dev, type);
+        libevdev_enable_event_type(dev, type); // enable all same input codes as original device
         remapping_device.capabilities.types.insert(type);
 
         for (unsigned int code = 0; code <= libevdev_event_type_get_max(type); ++code)
@@ -164,7 +164,8 @@ void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
             const struct input_absinfo *abs = nullptr;
             if (type == EV_ABS) abs = libevdev_get_abs_info(src, code);
 
-            // libevdev_enable_event_code(dev, type, code, abs);
+            libevdev_enable_event_code(dev, type, code,
+                                       abs); // enable all same input codes as original device (abs)
             remapping_device.capabilities.codes[type].insert(code);
         }
     }
@@ -269,9 +270,17 @@ void core::DeviceHandler::enable_gamepad(libevdev *dev)
 
     libevdev_enable_event_type(dev, EV_ABS);
 
-    input_absinfo stick{-32768, 32767, 0, 0, 0, 0};
-    input_absinfo trig{0, 255, 0, 0, 0, 0};
-    input_absinfo hat{-1, 1, 0, 0, 0, 0};
+    input_absinfo stick{};
+    stick.minimum = -32768;
+    stick.maximum = 32767;
+
+    input_absinfo trig{};
+    trig.minimum = 0;
+    trig.maximum = 255;
+
+    input_absinfo hat{};
+    hat.minimum = -1;
+    hat.maximum = 1;
 
     for (unsigned int c : {ABS_X, ABS_Y, ABS_RX, ABS_RY})
     {
