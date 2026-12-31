@@ -169,6 +169,7 @@ void ui::MainWindow::fill_device_configs_page()
                 utils::UIHelper::clear_box(m_device_configuration_page);
 
                 m_current_dev_config_name = config_name;
+                m_current_dev->current_config_name = config_name;
                 for (auto &config : m_current_dev->configs)
                 {
                     if (config.config_name == config_name)
@@ -432,10 +433,15 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
     dcpage.bottom_right_box->append(*output_label);
 
-    const auto create_dropdown =
-        [](Gtk::DropDown *&dropdown, std::shared_ptr<Gtk::StringList> &model, std::function<void()> on_selected)
+    const auto create_dropdown = [](Gtk::DropDown *&dropdown, std::shared_ptr<Gtk::StringList> &model,
+                                    const std::vector<std::string> &model_elements, std::function<void()> on_selected)
     {
         model = Gtk::StringList::create();
+
+        for (const auto &element : model_elements)
+        {
+            model->append(element);
+        }
 
         dropdown = Gtk::manage(new Gtk::DropDown());
 
@@ -444,7 +450,14 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
         dropdown->property_selected().signal_changed().connect(on_selected);
     };
 
+    std::vector<std::string> simulation_modes;
+    for (const std::string_view mode : core::ALL_SIMULATION_MODES)
+    {
+        simulation_modes.push_back(std::string(mode));
+    }
+
     create_dropdown(dcpage.bottom_right_sim_modes_dropdown, dcpage.bottom_right_sim_modes_dropdown_model,
+                    simulation_modes,
                     [this]()
                     {
                         guint idx = dcpage.bottom_right_sim_modes_dropdown->get_selected();
@@ -462,11 +475,6 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
                         m_current_dev->current_config->simulation_mode = chosen_simulation_mode;
                     });
 
-    for (const std::string_view mode : core::ALL_SIMULATION_MODES)
-    {
-        dcpage.bottom_right_sim_modes_dropdown_model->append(std::string(mode));
-    }
-
     for (guint i = 0; i < dcpage.bottom_right_sim_modes_dropdown_model->get_n_items();
          ++i) // select current simulation mode at the start
     {
@@ -479,8 +487,14 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
     dcpage.bottom_right_box->append(*dcpage.bottom_right_sim_modes_dropdown);
 
+    std::vector<std::string> target_modes;
+    for (const std::string_view mode : core::ALL_TARGET_UINPUT_MODES)
+    {
+        target_modes.push_back(std::string(mode));
+    }
+
     create_dropdown(
-        dcpage.bottom_right_target_dropdown, dcpage.bottom_right_target_dropdown_model,
+        dcpage.bottom_right_target_dropdown, dcpage.bottom_right_target_dropdown_model, target_modes,
         [this]()
         {
             guint idx = dcpage.bottom_right_target_dropdown->get_selected();
@@ -495,11 +509,6 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             m_current_dev->current_config->target_uinput_string = chosen_target_uinput_string;
             m_current_dev->current_config->target_uinput = chosen_target_uinput;
         });
-
-    for (const std::string_view target : core::ALL_TARGET_UINPUTS)
-    {
-        dcpage.bottom_right_target_dropdown_model->append(std::string(target));
-    }
 
     for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items();
          ++i) // select current target at the start
