@@ -4,6 +4,7 @@
 #include "ui/settings_window.h"
 #include <functional>
 #include <gtkmm.h>
+#include <memory>
 namespace ui
 {
     class MainWindow
@@ -94,9 +95,8 @@ namespace ui
                     Gtk::Label *selected_remap_input = nullptr; // shows selected remap name
                     std::string selected_remap_name = "";
 
-                    Gtk::DropDown *bottom_right_triggered_on_dropdown = nullptr; // dropdown for triggered_on selection
-                    std::shared_ptr<Gtk::StringList> bottom_right_triggered_on_dropdown_model =
-                        nullptr; // dropdown list. contains all triggered_on states
+                    Gtk::DropDown *bottom_right_sim_modes_dropdown = nullptr;
+                    std::shared_ptr<Gtk::StringList> bottom_right_sim_modes_dropdown_model = nullptr;
 
                     Gtk::DropDown *bottom_right_target_dropdown = nullptr; // dropdown for target_uinput selection
                     std::shared_ptr<Gtk::StringList> bottom_right_target_dropdown_model =

@@ -432,55 +432,66 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
     dcpage.bottom_right_box->append(*output_label);
 
-    dcpage.bottom_right_triggered_on_dropdown_model = Gtk::StringList::create({"press", "release"});
-
-    dcpage.bottom_right_triggered_on_dropdown = Gtk::manage(new Gtk::DropDown());
-    dcpage.bottom_right_triggered_on_dropdown->set_model(dcpage.bottom_right_triggered_on_dropdown_model);
-
-    for (guint i = 0; i < dcpage.bottom_right_triggered_on_dropdown_model->get_n_items(); ++i)
+    const auto create_dropdown =
+        [](Gtk::DropDown *&dropdown, std::shared_ptr<Gtk::StringList> &model, std::function<void()> on_selected)
     {
-        if (std::string(dcpage.bottom_right_triggered_on_dropdown_model->get_string(i)) ==
-            m_current_dev->current_config->triggered_on_string)
+        model = Gtk::StringList::create();
+
+        dropdown = Gtk::manage(new Gtk::DropDown());
+
+        dropdown->set_model(model);
+
+        dropdown->property_selected().signal_changed().connect(on_selected);
+    };
+
+    create_dropdown(dcpage.bottom_right_sim_modes_dropdown, dcpage.bottom_right_sim_modes_dropdown_model,
+                    [this]()
+                    {
+                        guint idx = dcpage.bottom_right_sim_modes_dropdown->get_selected();
+
+                        if (idx == GTK_INVALID_LIST_POSITION) return;
+
+                        std::string chosen_simulation_mode_string =
+                            std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_sim_modes_dropdown_model)
+                                ->get_string(idx);
+
+                        enum core::SimulationMode chosen_simulation_mode;
+
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_PRESS)
+                            chosen_simulation_mode = core::SimulationMode::Press;
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_RELEASE)
+                            chosen_simulation_mode = core::SimulationMode::Release;
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_PRESS_AND_RELEASE)
+                            chosen_simulation_mode = core::SimulationMode::PressRelease;
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_REPEAT)
+                            chosen_simulation_mode = core::SimulationMode::Repeat;
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_STICKY_REPEAT)
+                            chosen_simulation_mode = core::SimulationMode::StickyRepeat;
+                        if (chosen_simulation_mode_string == core::SIMULATION_MODE_STICKY_HOLD)
+                            chosen_simulation_mode = core::SimulationMode::StickyHold;
+
+                        m_current_dev->current_config->simulation_mode = chosen_simulation_mode;
+                    });
+
+    for (const std::string_view mode : core::ALL_SIMULATION_MODES)
+    {
+        dcpage.bottom_right_sim_modes_dropdown_model->append(std::string(mode));
+    }
+
+    for (guint i = 0; i < dcpage.bottom_right_sim_modes_dropdown_model->get_n_items();
+         ++i) // select current simulation mode at the start
+    {
+        if (std::string(dcpage.bottom_right_sim_modes_dropdown_model->get_string(i)) ==
+            m_current_dev->current_config->simulation_mode_string)
         {
-            dcpage.bottom_right_triggered_on_dropdown->set_selected(i);
+            dcpage.bottom_right_sim_modes_dropdown->set_selected(i);
         }
     }
 
-    dcpage.bottom_right_triggered_on_dropdown->property_selected().signal_changed().connect(
-        [this]()
-        {
-            guint idx = dcpage.bottom_right_triggered_on_dropdown->get_selected();
+    dcpage.bottom_right_box->append(*dcpage.bottom_right_sim_modes_dropdown);
 
-            if (idx == GTK_INVALID_LIST_POSITION) return;
-
-            std::string chosen_triggered_on =
-                std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_triggered_on_dropdown_model)
-                    ->get_string(idx);
-
-            m_current_dev->current_config->triggered_on_string = chosen_triggered_on;
-            m_current_dev->current_config->triggered_on = chosen_triggered_on == "press" ? 1 : 0;
-        });
-
-    dcpage.bottom_right_box->append(*dcpage.bottom_right_triggered_on_dropdown);
-
-    dcpage.bottom_right_target_dropdown_model = Gtk::StringList::create(
-        {std::string(core::KEYBOARD_TARGET_UINPUT), std::string(core::MOUSE_TARGET_UINPUT),
-         std::string(core::GAMEPAD_TARGET_UINPUT), std::string(core::KEYBOARD_MOUSE_TARGET_UINPUT),
-         std::string(core::ALL_TARGET_UINPUT)});
-
-    dcpage.bottom_right_target_dropdown = Gtk::manage(new Gtk::DropDown());
-    dcpage.bottom_right_target_dropdown->set_model(dcpage.bottom_right_target_dropdown_model);
-
-    for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items(); ++i)
-    {
-        if (std::string(dcpage.bottom_right_target_dropdown_model->get_string(i)) ==
-            m_current_dev->current_config->target_uinput)
-        {
-            dcpage.bottom_right_target_dropdown->set_selected(i);
-        }
-    }
-
-    dcpage.bottom_right_target_dropdown->property_selected().signal_changed().connect(
+    create_dropdown(
+        dcpage.bottom_right_target_dropdown, dcpage.bottom_right_target_dropdown_model,
         [this]()
         {
             guint idx = dcpage.bottom_right_target_dropdown->get_selected();
@@ -490,8 +501,23 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
             std::string chosen_target_uinput =
                 std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_target_dropdown_model)->get_string(idx);
 
-            m_current_dev->current_config->target_uinput = chosen_target_uinput;
+            m_current_dev->current_config->target_uinput_string = chosen_target_uinput;
         });
+
+    for (const std::string_view target : core::ALL_TARGET_UINPUTS)
+    {
+        dcpage.bottom_right_target_dropdown_model->append(std::string(target));
+    }
+
+    for (guint i = 0; i < dcpage.bottom_right_target_dropdown_model->get_n_items();
+         ++i) // select current target at the start
+    {
+        if (std::string(dcpage.bottom_right_target_dropdown_model->get_string(i)) ==
+            m_current_dev->current_config->target_uinput_string)
+        {
+            dcpage.bottom_right_target_dropdown->set_selected(i);
+        }
+    }
 
     dcpage.bottom_right_box->append(*dcpage.bottom_right_target_dropdown);
 
