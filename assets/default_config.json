@@ -3,7 +3,7 @@
 		"name": "Default remap",
 		"input": "BTN_RIGHT",
 		"output": "KEY_SPACE",
-		"target_uinput": "keyboard + mouse",
-        "triggered_on": "press"
+        "simulation_mode": "press",
+		"target_uinput": "keyboard + mouse"
 	}
 ]
