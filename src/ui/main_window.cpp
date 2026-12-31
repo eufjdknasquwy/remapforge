@@ -458,6 +458,7 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
                         enum core::SimulationMode chosen_simulation_mode =
                             core::string_sim_mode_to_enum(chosen_simulation_mode_string);
 
+                        m_current_dev->current_config->simulation_mode_string = chosen_simulation_mode_string;
                         m_current_dev->current_config->simulation_mode = chosen_simulation_mode;
                     });
 
@@ -486,10 +487,13 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
 
             if (idx == GTK_INVALID_LIST_POSITION) return;
 
-            std::string chosen_target_uinput =
+            std::string chosen_target_uinput_string =
                 std::dynamic_pointer_cast<Gtk::StringList>(dcpage.bottom_right_target_dropdown_model)->get_string(idx);
 
-            m_current_dev->current_config->target_uinput_string = chosen_target_uinput;
+            enum core::TargetUInput chosen_target_uinput = core::string_target_to_enum(chosen_target_uinput_string);
+
+            m_current_dev->current_config->target_uinput_string = chosen_target_uinput_string;
+            m_current_dev->current_config->target_uinput = chosen_target_uinput;
         });
 
     for (const std::string_view target : core::ALL_TARGET_UINPUTS)
