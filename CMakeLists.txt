@@ -19,6 +19,7 @@ set(SOURCES
     src/main.cpp
 
     src/core/args_parser.cpp
+    src/core/cli.cpp
     src/core/config_loader.cpp
     src/core/constants.cpp
     src/core/device_handler.cpp
