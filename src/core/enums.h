@@ -18,12 +18,11 @@ namespace core
 
     enum class SimulationMode
     {
-        Press = 1,
-        Release = 0,
+        Press,
+        Release,
         PressRelease,
         Repeat,
         StickyRepeat,
-        StickyHold,
         Unknown
     };
 

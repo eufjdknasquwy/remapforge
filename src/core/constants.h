@@ -17,10 +17,9 @@ namespace core
     inline constexpr std::string_view SIMULATION_MODE_PRESS_AND_RELEASE = "press + release";
     inline constexpr std::string_view SIMULATION_MODE_REPEAT = "repeat while button is down";
     inline constexpr std::string_view SIMULATION_MODE_STICKY_REPEAT = "sticky repeat";
-    inline constexpr std::string_view SIMULATION_MODE_STICKY_HOLD = "sticky hold";
-    inline constexpr std::string_view ALL_SIMULATION_MODES[6] = {
-        SIMULATION_MODE_PRESS,  SIMULATION_MODE_RELEASE,       SIMULATION_MODE_PRESS_AND_RELEASE,
-        SIMULATION_MODE_REPEAT, SIMULATION_MODE_STICKY_REPEAT, SIMULATION_MODE_STICKY_HOLD};
+    inline constexpr std::string_view ALL_SIMULATION_MODES[5] = {SIMULATION_MODE_PRESS, SIMULATION_MODE_RELEASE,
+                                                                 SIMULATION_MODE_PRESS_AND_RELEASE,
+                                                                 SIMULATION_MODE_REPEAT, SIMULATION_MODE_STICKY_REPEAT};
 
     inline constexpr std::string_view KEYBOARD_TARGET_UINPUT = "keyboard";
     inline constexpr std::string_view MOUSE_TARGET_UINPUT = "mouse";
