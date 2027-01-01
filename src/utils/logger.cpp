@@ -13,7 +13,11 @@ void utils::Logger::init(std::shared_ptr<ui::ErrorWindow> err_dialog)
 }
 void utils::Logger::log(core::LogLevel level, const std::string &msg)
 {
-    const std::string full_msg = "[" + timestamp("") + "] " + "[" + level_to_str(level) + "] " + std::string(msg);
+    std::string full_msg = msg;
+    if (!core::args.cli)
+    {
+        full_msg = "[" + timestamp("") + "] " + "[" + level_to_str(level) + "] " + std::string(msg);
+    }
 
     switch (level)
     {

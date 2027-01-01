@@ -1,6 +1,9 @@
 #include "core/args_parser.h"
+#include "core/cli.h"
 #include "core/constants.h"
+#include "core/enums.h"
 #include "core/structs.h"
+#include "utils/logger.h"
 #include <iostream>
 void core::ArgsParser::parse(int argc, char *argv[])
 {
@@ -21,12 +24,47 @@ void core::ArgsParser::parse(int argc, char *argv[])
         else if (arg == "-t" || arg == "--tray") core::args.tray = true;
         else if (arg == "-v" || arg == "--verbose") core::args.verbose = true;
         else if (arg == "-q" || arg == "--quiet") core::args.quiet = true;
+        else if (arg == "--list-devices") core::args.list_devices = true;
+        else if (arg == "--list-configs") core::args.list_configs = true;
+        else if (arg == "--device") core::args.device = std::string(argv[i + 1]);
+        else if (arg == "--config") core::args.config = std::string(argv[i + 1]);
+        else if (arg == "--apply") core::args.apply_remaps = true;
+        else if (arg == "--stop") core::args.stop_remapping = true;
+        else if (arg == core::args.device || arg == core::args.config) continue;
         else
         {
             std::cout << "Unknown parameter '" << arg << "', see --help or -h" << std::endl;
             std::exit(1);
         }
     }
+
+    core::args.cli = (core::args.list_devices || core::args.list_configs || !core::args.device.empty() ||
+                      !core::args.config.empty() || core::args.apply_remaps ||
+                      core::args.stop_remapping); // if any cli option is on turn on cli mode
+
+    if (!core::args.cli) return; // if it's not cli mode go into gui mode
+
+    if (core::args.list_devices)
+    {
+        core::CLI::list_devices();
+        std::exit(0); // exit manually
+    }
+    if (core::args.list_configs)
+    {
+        if (!core::args.device.empty())
+        {
+            core::CLI::list_configs(core::args.device);
+        }
+        else
+        {
+            utils::Logger::log(core::LogLevel::Error, "--list-configs used without specifying the device");
+            utils::Logger::flush_err_buffer();
+            std::exit(1);
+        }
+    }
+    // TODO: implement apply/stop remapping
+
+    std::exit(0); // exit after completing every cli mode command
 }
 void core::ArgsParser::print_help()
 {
@@ -45,6 +83,19 @@ void core::ArgsParser::print_help()
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-t, --tray", "Launch program in tray");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-v, --verbose", "Include debug messages in logs");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-q, --quiet", "Do not log info");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--list-devices", "List all devices");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--list-configs", "List all configs of a device");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--device", "Select device");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--config", "Select config");
+
+    std::cout << "\n";
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "Remap options:", "");
+    std::cout << "\n";
+
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--apply",
+                   "Apply remaps (choose device and config using --device and --config)");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--stop",
+                   "Stop remapping (choose device and config using --device and --config)");
 
     std::cout << "\n";
 

@@ -200,6 +200,17 @@ namespace core
 
             bool verbose = false;
             bool quiet = false;
+
+            bool cli = false;
+
+            bool list_devices = false;
+            bool list_configs = false;
+
+            std::string device = "";
+            std::string config = "";
+
+            bool apply_remaps = false;
+            bool stop_remapping = false;
     };
     inline struct core::Args args;
 } // namespace core

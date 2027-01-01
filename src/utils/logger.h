@@ -1,4 +1,5 @@
 #include "core/enums.h"
+#include "core/structs.h"
 #include "ui/error_window.h"
 #include <glibmm.h>
 #include <iostream>
@@ -22,6 +23,8 @@ namespace utils
             static inline void flush_err_buffer()
             {
                 std::cerr.flush();
+
+                if (core::args.cli) return;
 
                 std::string msg;
                 std::shared_ptr<ui::ErrorWindow> dlg;
