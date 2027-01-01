@@ -250,7 +250,7 @@ core::RecordResult core::Remapper::read_input(const core::Device &dev)
     }
 
     int fd = libevdev_get_fd(dev.dev);
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(DEFAULT_RECORD_INPUT_TIMEOUT);
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(core::settings.record_timeout);
 
     core::RecordResult result;
 

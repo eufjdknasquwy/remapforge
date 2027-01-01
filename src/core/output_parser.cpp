@@ -148,13 +148,22 @@ std::size_t core::OutputParser::parse_sequence(struct core::Device &dev, const s
 
                 if (!has_pair()) // make sure press/release has a pair
                 {
-                    struct core::MacroAction im = macro;
-                    im.value = im.value ^ 1;
-                    out.push_back(std::move(im));
+                    if (core::settings.create_pair)
+                    {
+                        struct core::MacroAction im = macro;
+                        im.value = im.value ^ 1;
+                        out.push_back(std::move(im));
 
-                    utils::Logger::log(
-                        core::LogLevel::Warning,
-                        "Output has press or release key without a pair, pair has been created automatically");
+                        utils::Logger::log(
+                            core::LogLevel::Warning,
+                            "Output has press/release key without a pair. A pair has been created automatically");
+                    }
+                    // else
+                    // {
+                    //     utils::Logger::log(core::LogLevel::Warning,
+                    //                        "Output has press/release key without a pair. A pair has not been
+                    //                        created");
+                    // }
                 }
             }
 

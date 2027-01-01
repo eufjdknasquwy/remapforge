@@ -191,6 +191,8 @@ namespace core
     struct Settings
     {
             bool colorful_output = true;
+            bool create_pair = true;
+            int record_timeout = 3;
     };
     inline struct core::Settings settings;
 

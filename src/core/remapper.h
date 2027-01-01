@@ -30,8 +30,6 @@ namespace core
                     std::chrono::steady_clock::time_point due;
             };
 
-            static constexpr int DEFAULT_RECORD_INPUT_TIMEOUT = 3;
-
             static void execute_macro_actions(const struct core::Macro &macro, const struct libevdev_uinput *uidev,
                                               std::deque<struct ScheduledAction> &queue);
             static bool get_remap_trigger(const struct input_event &ev, const struct core::Device &dev);

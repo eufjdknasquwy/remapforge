@@ -1,5 +1,6 @@
 #include "ui/settings_window.h"
 #include "core/structs.h"
+#include <functional>
 #include <gtkmm.h>
 ui::SettingsWindow::SettingsWindow()
 {
@@ -18,9 +19,46 @@ ui::SettingsWindow::SettingsWindow()
 }
 void ui::SettingsWindow::fill_settings()
 {
-    m_colored_output_checkbox = Gtk::manage(new Gtk::CheckButton("Log with colors"));
-    m_colored_output_checkbox->set_active(core::settings.colorful_output);
-    m_content_area->append(*m_colored_output_checkbox);
+    const auto create_checkbox =
+        [](Gtk::CheckButton *&check, const bool active, const std::string &label, Gtk::Box *&box)
+    {
+        check = Gtk::manage(new Gtk::CheckButton(label));
+        check->set_active(active);
+        box->append(*check);
+    };
+
+    const auto create_scale = [](Gtk::Scale *&scale, Gtk::Label *&label, const std::string &label_text,
+                                 const double range_min, const double range_max, const int digits, const double step,
+                                 const double page, const std::function<void()> value_changed, Gtk::Box *&box)
+    {
+        label = Gtk::manage(new Gtk::Label(label_text));
+
+        scale = Gtk::manage(new Gtk::Scale());
+
+        scale->set_range(range_min, range_max);
+        scale->set_digits(digits);
+        scale->set_increments(step, page);
+        scale->signal_value_changed().connect(value_changed);
+
+        box->append(*label);
+        box->append(*scale);
+    };
+
+    create_checkbox(m_colored_output_checkbox, core::settings.colorful_output, "Log with colors", m_content_area);
+    create_checkbox(m_create_pair_checkbox, core::settings.create_pair, "Create a pair if press/release doesn't it",
+                    m_content_area);
+
+    Gtk::Label *record_timeout_label;
+    const std::string record_timeout_label_text = "How long an input recording can take: ";
+    create_scale(
+        m_record_timeout_scale, record_timeout_label,
+        record_timeout_label_text + std::to_string(core::settings.record_timeout), 1, 15, 0, 1, 1,
+        [this, record_timeout_label, record_timeout_label_text]()
+        {
+            record_timeout_label->set_label(record_timeout_label_text +
+                                            std::to_string(m_record_timeout_scale->get_value()));
+        },
+        m_content_area);
 }
 void ui::SettingsWindow::open_settings_window(Gtk::Window &parent)
 {
@@ -44,6 +82,8 @@ void ui::SettingsWindow::save()
     struct core::Settings settings;
 
     settings.colorful_output = m_colored_output_checkbox->get_active();
+    settings.create_pair = m_create_pair_checkbox->get_active();
+    settings.record_timeout = m_record_timeout_scale->get_value();
 
     core::settings = settings;
     // core::ConfigLoader::save_settings(settings);

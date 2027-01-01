@@ -13,6 +13,8 @@ namespace ui
             Gtk::Box *m_content_area = nullptr;
 
             Gtk::CheckButton *m_colored_output_checkbox = nullptr;
+            Gtk::CheckButton *m_create_pair_checkbox = nullptr;
+            Gtk::Scale *m_record_timeout_scale = nullptr;
 
             void fill_settings();
             void save();
