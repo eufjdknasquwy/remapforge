@@ -15,7 +15,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
         }
         else if (arg == "-v" || arg == "--version")
         {
-            std::cout << core::PROJECT_NAME_STRING << " v" << core::PROJECT_VERSION_STRING;
+            std::cout << core::PROJECT_NAME_STRING << " v" << core::PROJECT_VERSION_STRING << std::endl;
             std::exit(0);
         }
         else if (arg == "-t" || arg == "--tray") core::args.tray = true;
@@ -23,7 +23,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
         else if (arg == "-q" || arg == "--quiet") core::args.quiet = true;
         else
         {
-            std::cout << "Unknown parameter '" << arg << "', see --help or -h";
+            std::cout << "Unknown parameter '" << arg << "', see --help or -h" << std::endl;
             std::exit(1);
         }
     }
