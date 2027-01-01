@@ -13,7 +13,6 @@ enum core::SimulationMode core::string_sim_mode_to_enum(const std::string &mode)
     if (mode == core::SIMULATION_MODE_PRESS_AND_RELEASE) return core::SimulationMode::PressRelease;
     if (mode == core::SIMULATION_MODE_REPEAT) return core::SimulationMode::Repeat;
     if (mode == core::SIMULATION_MODE_STICKY_REPEAT) return core::SimulationMode::StickyRepeat;
-    if (mode == core::SIMULATION_MODE_STICKY_HOLD) return core::SimulationMode::StickyHold;
 
     return core::SimulationMode::Unknown;
 }
