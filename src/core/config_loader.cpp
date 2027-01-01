@@ -76,6 +76,17 @@ void core::ConfigLoader::load_remaps()
                 {
                     if (sanitize_filename(device.name) != device_name) continue;
 
+                    { // clear every remap and config device has to ensure that there will be no duplicates
+                        device.all_remaps.all_input_codes.clear();
+                        device.all_remaps.all_input_strings.clear();
+                        device.all_remaps.all_output_codes.clear();
+                        device.all_remaps.all_output_strings.clear();
+                        device.all_remaps.all_remap_codes.clear();
+                        device.all_remaps.all_remap_strings.clear();
+
+                        device.configs.clear();
+                    }
+
                     device.all_remaps.all_input_strings.insert(input_string);
                     device.all_remaps.all_output_strings.insert(output_string);
                     device.all_remaps.all_remap_strings[input_string] = output_string;
