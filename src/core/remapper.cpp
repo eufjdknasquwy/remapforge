@@ -46,6 +46,9 @@ void core::Remapper::start_remapping(core::Device &dev)
     const struct core::Macro *repeat_macro = nullptr;
     auto repeat_last_trigger = std::chrono::steady_clock::now();
 
+    unsigned int interval = dev.current_config->repeat_interval;
+    if (interval <= 0) interval = 100;
+
     std::deque<struct ScheduledAction> queue;
 
     const auto flush_due = [&]()
@@ -73,9 +76,6 @@ void core::Remapper::start_remapping(core::Device &dev)
         {
             auto now = std::chrono::steady_clock::now();
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - repeat_last_trigger).count();
-
-            unsigned int interval = dev.current_config->repeat_interval;
-            if (interval <= 0) interval = 100;
 
             if (elapsed >= interval)
             {
