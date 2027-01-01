@@ -48,6 +48,11 @@ void core::Remapper::start_remapping(core::Device &dev)
 
     unsigned int interval = dev.current_config->repeat_interval;
     if (interval <= 0) interval = 100;
+    if (interval < 10)
+    {
+        utils::Logger::log(core::LogLevel::Warning, "Interval below 10ms may cause performance issues");
+        utils::Logger::flush_buffer();
+    }
 
     std::deque<struct ScheduledAction> queue;
 
@@ -161,7 +166,11 @@ void core::Remapper::start_remapping(core::Device &dev)
                     default: break;
                 }
 
-                if (get_remap_trigger(ev, dev)) execute_macro_actions(macro, uidev, queue);
+                if (get_remap_trigger(ev, dev))
+                {
+                    execute_macro_actions(macro, uidev, queue);
+                    continue;
+                }
 
                 libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
                 continue;
