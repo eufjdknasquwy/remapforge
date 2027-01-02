@@ -8,8 +8,8 @@ ui::SettingsWindow::SettingsWindow()
     m_dialog = Gtk::manage(new Gtk::Dialog(std::string(PROJECT_GENERIC_NAME) + " Settings"));
 
     m_dialog->set_default_size(400, 300);
-    m_dialog->add_button("Cancel", Gtk::ResponseType::CANCEL);
-    m_dialog->add_button("Save", Gtk::ResponseType::OK);
+    m_dialog->add_button("Close", Gtk::ResponseType::CLOSE);
+    m_dialog->add_button("Save", Gtk::ResponseType::APPLY);
 
     m_content_area = m_dialog->get_content_area();
     m_content_area->set_vexpand(true);
@@ -73,7 +73,7 @@ void ui::SettingsWindow::open_settings_window(Gtk::Window &parent)
     m_dialog->signal_response().connect(
         [this](int id)
         {
-            if (id == Gtk::ResponseType::OK) save();
+            if (id == Gtk::ResponseType::APPLY) save();
             else close_settings_window();
         });
 }
