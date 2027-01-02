@@ -414,6 +414,31 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
             dcpage.bottom_left_listbox->select_row(*row);
         });
 
+    dcpage.bottom_left_delete_button = utils::UIHelper::create_button_with_icon(
+        DEFAULT_DELETE_REMAP_LABEL, DEFAULT_DELETE_REMAP_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
+        [this]()
+        {
+            dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
+            if (dcpage.selected_remap_name.empty()) return;
+
+            auto &remaps = m_current_dev->current_config->remaps;
+            auto it = std::find_if(remaps.begin(), remaps.end(), [this](const core::Remap &remap)
+                                   { return remap.remap_name == dcpage.selected_remap_name; });
+
+            if (it != remaps.end())
+            {
+                remaps.erase(it);
+            }
+
+            if (auto *row = dcpage.bottom_left_listbox->get_selected_row())
+            {
+                dcpage.bottom_left_listbox->remove(*row);
+            }
+
+            dcpage.selected_remap_input->set_label("");
+            dcpage.bottom_right_textview_buffer->set_text("");
+        });
+
     dcpage.bottom_left_record_button = utils::UIHelper::create_button_with_icon(
         DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
         [this]()
@@ -455,6 +480,7 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                                         {
                                             remap.input_string = input_name;
                                             dcpage.selected_remap_input->set_label(input_name);
+                                            break;
                                         }
                                     }
                                 }
@@ -471,15 +497,13 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
 
     dcpage.bottom_left_scroll->set_child(*dcpage.bottom_left_listbox);
 
-    if (m_current_dev->current_config)
+    for (auto &remap : m_current_dev->current_config->remaps)
     {
-        for (auto &remap : m_current_dev->current_config->remaps)
-        {
-            struct core::Remap *remap_ptr = &remap;
+        struct core::Remap *remap_ptr = &remap;
 
-            Gtk::ListBoxRow *row = create_listbox_row(remap.remap_name, remap_ptr);
-            dcpage.bottom_left_listbox->append(*row);
-        }
+        Gtk::ListBoxRow *row = create_listbox_row(remap.remap_name, remap_ptr);
+
+        dcpage.bottom_left_listbox->append(*row);
     }
 
     if (auto *first_row = dcpage.bottom_left_listbox->get_row_at_index(0))

@@ -50,9 +50,11 @@ namespace ui
             static constexpr const char *DEFAULT_SAVE_REMAPS_ICON = "document-save";
 
             static constexpr const char *DEFAULT_ADD_REMAP_LABEL = "Add";
+            static constexpr const char *DEFAULT_DELETE_REMAP_LABEL = "Delete";
             static constexpr const char *DEFAULT_RECORD_INPUT_LABEL = "Record";
 
             static constexpr const char *DEFAULT_ADD_REMAP_ICON = "list-add";
+            static constexpr const char *DEFAULT_DELETE_REMAP_ICON = "edit-delete";
             static constexpr const char *DEFAULT_RECORD_INPUT_ICON = "media-record";
 
             static constexpr const char *DEFAULT_RENAME_REMAP_ICON = "document-edit";
@@ -87,8 +89,9 @@ namespace ui
                     Gtk::Box *bottom_left_box = nullptr;  // left bottom box with remaps
                     Gtk::Box *bottom_right_box = nullptr; // right bottom box with remaps configurations
 
-                    Gtk::Button *bottom_left_add_button = nullptr;    // add a remap
-                    Gtk::Button *bottom_left_record_button = nullptr; // record an input for remap
+                    Gtk::Button *bottom_left_add_button = nullptr;    // add remap button
+                    Gtk::Button *bottom_left_delete_button = nullptr; // delete remap button
+                    Gtk::Button *bottom_left_record_button = nullptr; // record input button
 
                     Gtk::ListBox *bottom_left_listbox = nullptr;       // contains each remap listboxrow
                     Gtk::ScrolledWindow *bottom_left_scroll = nullptr; // scroll bar for remap listbox
