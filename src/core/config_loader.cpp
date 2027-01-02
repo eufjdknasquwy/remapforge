@@ -149,7 +149,7 @@ void core::ConfigLoader::ensure_config_exists()
 
         if (fs::is_empty(dev_config_dir))
         {
-            std::ofstream config_file(dev_config_dir + "/config.json");
+            std::ofstream config_file{dev_config_dir + "/config.json"};
 
             if (!config_file.is_open())
             {
@@ -163,6 +163,42 @@ void core::ConfigLoader::ensure_config_exists()
             config_file << text;
         }
     }
+}
+void core::ConfigLoader::load_settings()
+{
+    core::ConfigLoader::ensure_config_exists();
+
+    const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
+
+    json json;
+
+    struct core::Settings settings;
+
+    settings.colorful_output = json.value("colorful_output", true);
+    settings.create_pair = json.value("create_pair", true);
+    settings.record_timeout = json.value("record_timeout", 3);
+    settings.block_original_input = json.value("block_original_input", true);
+
+    core::settings = settings;
+}
+void core::ConfigLoader::ensure_settings_exist()
+{
+    const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
+    const std::string settings_dir = config_dir + "settings.json";
+
+    if (!fs::exists(config_dir)) fs::create_directory(config_dir);
+
+    std::ofstream settings_file{settings_dir};
+
+    if (!settings_file.is_open())
+    {
+        utils::Logger::log(core::LogLevel::Error, "Failed to create default settings file");
+        utils::Logger::flush_err_buffer();
+        return;
+    }
+
+    std::string text = load_default_config();
+    settings_file << text;
 }
 std::string core::ConfigLoader::sanitize_filename(const std::string &name)
 {
@@ -208,8 +244,16 @@ std::vector<std::string> core::ConfigLoader::get_configs(const std::string &devi
 }
 std::string core::ConfigLoader::load_default_config()
 {
+    return load_embedded_string(std::string(core::DEFAULT_CONFIG_PATH).c_str());
+}
+std::string core::ConfigLoader::load_default_settings()
+{
+    return load_embedded_string(std::string(core::DEFAULT_SETTINGS_PATH).c_str());
+}
+std::string core::ConfigLoader::load_embedded_string(const char *path)
+{
     GError *error = nullptr;
-    GBytes *bytes = g_resources_lookup_data(core::DEFAULT_CONFIG_PATH, G_RESOURCE_LOOKUP_FLAGS_NONE, &error);
+    GBytes *bytes = g_resources_lookup_data(path, G_RESOURCE_LOOKUP_FLAGS_NONE, &error);
 
     if (error)
     {
@@ -224,9 +268,10 @@ std::string core::ConfigLoader::load_default_config()
     std::string result(static_cast<const char *>(data), size);
 
     g_bytes_unref(bytes);
+
     return result;
 }
-void core::ConfigLoader::export_remaps(const struct core::Device &dev, std::string &config_name)
+void core::ConfigLoader::export_remaps(const struct core::Device &dev, const std::string &config_name)
 {
     using ojson = nlohmann::ordered_json;
 
