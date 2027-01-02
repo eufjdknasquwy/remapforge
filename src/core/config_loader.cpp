@@ -166,11 +166,13 @@ void core::ConfigLoader::ensure_config_exists()
 }
 void core::ConfigLoader::load_settings()
 {
-    core::ConfigLoader::ensure_config_exists();
+    core::ConfigLoader::ensure_settings_exist();
 
     const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
+    const std::string settings_dir = config_dir + "settings.json";
 
     json json;
+    load_json(json, settings_dir);
 
     struct core::Settings settings;
 
@@ -184,11 +186,13 @@ void core::ConfigLoader::load_settings()
 void core::ConfigLoader::ensure_settings_exist()
 {
     const std::string config_dir = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/";
-    const std::string settings_dir = config_dir + "settings.json";
+    const std::string settings_path = config_dir + "settings.json";
 
     if (!fs::exists(config_dir)) fs::create_directory(config_dir);
 
-    std::ofstream settings_file{settings_dir};
+    if (fs::exists(settings_path)) return;
+
+    std::ofstream settings_file{settings_path};
 
     if (!settings_file.is_open())
     {
@@ -197,7 +201,7 @@ void core::ConfigLoader::ensure_settings_exist()
         return;
     }
 
-    std::string text = load_default_config();
+    std::string text = load_default_settings();
     settings_file << text;
 }
 std::string core::ConfigLoader::sanitize_filename(const std::string &name)
@@ -309,12 +313,12 @@ void core::ConfigLoader::export_settings(const struct core::Settings &settings)
 {
     using ojson = nlohmann::ordered_json;
 
-    ojson j = ojson::array();
+    ojson j = ojson::object();
 
-    j.push_back(ojson{{"colorful_output", core::settings.colorful_output},
-                      {"create_pair", core::settings.create_pair},
-                      {"record_timeout", core::settings.record_timeout},
-                      {"block_original_input", core::settings.block_original_input}});
+    j["colorful_output"] = core::settings.colorful_output;
+    j["create_pair"] = core::settings.create_pair;
+    j["record_timeout"] = core::settings.record_timeout;
+    j["block_original_input"] = core::settings.block_original_input;
 
     const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/settings.json";
     auto file = std::ofstream{config_path};
