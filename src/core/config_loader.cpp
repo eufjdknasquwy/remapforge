@@ -226,7 +226,7 @@ std::string core::ConfigLoader::load_default_config()
     g_bytes_unref(bytes);
     return result;
 }
-void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_name)
+void core::ConfigLoader::export_remaps(const struct core::Device &dev, std::string &config_name)
 {
     using ojson = nlohmann::ordered_json;
 
@@ -256,6 +256,22 @@ void core::ConfigLoader::export_remaps(core::Device &dev, std::string &config_na
 
     const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/" +
                                     sanitize_filename(dev.name) + "/" + config_name + json_extension;
+    auto file = std::ofstream{config_path};
+
+    file << j.dump(4);
+}
+void core::ConfigLoader::export_settings(const struct core::Settings &settings)
+{
+    using ojson = nlohmann::ordered_json;
+
+    ojson j = ojson::array();
+
+    j.push_back(ojson{{"colorful_output", core::settings.colorful_output},
+                      {"create_pair", core::settings.create_pair},
+                      {"record_timeout", core::settings.record_timeout},
+                      {"block_original_input", core::settings.block_original_input}});
+
+    const std::string config_path = core::get_home_dir() + "/.config/" + core::PROJECT_NAME_STRING + "/settings.json";
     auto file = std::ofstream{config_path};
 
     file << j.dump(4);

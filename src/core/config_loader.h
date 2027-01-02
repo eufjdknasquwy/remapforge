@@ -15,7 +15,8 @@ namespace core
             static void ensure_config_exists();
             static std::string sanitize_filename(const std::string &name);
             static std::vector<std::string> get_configs(const std::string &device);
-            static void export_remaps(core::Device &dev, std::string &config_name);
+            static void export_remaps(const struct core::Device &dev, std::string &config_name);
+            static void export_settings(const struct core::Settings &settings);
 
         private:
             static std::string load_default_config();

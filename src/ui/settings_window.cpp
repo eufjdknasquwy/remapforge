@@ -1,4 +1,5 @@
 #include "ui/settings_window.h"
+#include "core/config_loader.h"
 #include "core/structs.h"
 #include <functional>
 #include <gtkmm.h>
@@ -91,5 +92,5 @@ void ui::SettingsWindow::save()
 
     core::settings = settings;
 
-    // core::ConfigLoader::save_settings(settings);
+    core::ConfigLoader::export_settings(settings);
 }
