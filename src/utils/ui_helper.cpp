@@ -40,7 +40,7 @@ Gtk::Button *utils::UIHelper::create_button_with_icon(const std::string &label, 
 
     Gtk::Image *button_icon = Gtk::manage(new Gtk::Image());
     button_icon->set_from_icon_name(icon);
-    button_icon->set_pixel_size(48);
+    button_icon->set_pixel_size(24);
 
     button_box->append(*button_icon);
 

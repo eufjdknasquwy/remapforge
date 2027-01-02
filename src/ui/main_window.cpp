@@ -293,6 +293,99 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
     constexpr Gtk::Align halign = Gtk::Align::CENTER;
     constexpr Gtk::Align valign = Gtk::Align::START;
 
+    dcpage.bottom_left_listbox = Gtk::manage(new Gtk::ListBox());
+    dcpage.bottom_left_listbox->set_selection_mode(Gtk::SelectionMode::SINGLE);
+
+    const auto create_listbox_row = [this](const std::string &label_text,
+                                           struct core::Remap *remap = nullptr) -> Gtk::ListBoxRow *
+    {
+        Gtk::Label *label = Gtk::manage(new Gtk::Label(label_text));
+        label->set_hexpand(true);
+
+        Gtk::Entry *rename_entry = Gtk::manage(new Gtk::Entry());
+        rename_entry->hide();
+        rename_entry->set_halign(Gtk::Align::START);
+
+        const auto finish_rename = [this, label, rename_entry, remap]()
+        {
+            const std::string new_name = rename_entry->get_text();
+
+            if (!new_name.empty() && new_name != label->get_label())
+            {
+                label->set_label(new_name);
+
+                if (remap)
+                {
+                    remap->remap_name = new_name;
+                }
+                else
+                {
+                    for (auto &remap : m_current_dev->current_config->remaps)
+                    {
+                        if (remap.remap_name == label->get_label())
+                        {
+                            remap.remap_name = new_name;
+                            break;
+                        }
+                    }
+                }
+
+                if (dcpage.selected_remap_name == label->get_label())
+                {
+                    dcpage.selected_remap_name = new_name;
+                }
+            }
+
+            label->show();
+            rename_entry->hide();
+            rename_entry->set_text("");
+        };
+
+        rename_entry->signal_activate().connect(finish_rename);
+
+        Gtk::Button *rename_button = Gtk::manage(new Gtk::Button());
+        rename_button->set_icon_name(DEFAULT_RENAME_REMAP_ICON);
+        rename_button->set_halign(Gtk::Align::END);
+        rename_button->signal_clicked().connect(
+            [label, rename_entry]()
+            {
+                label->hide();
+
+                rename_entry->set_text(label->get_text());
+                rename_entry->show();
+                rename_entry->grab_focus();
+                rename_entry->select_region(0, -1);
+            });
+
+        Gtk::Box *box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
+        box->set_margin(DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN);
+
+        box->append(*rename_entry);
+        box->append(*label);
+        box->append(*rename_button);
+
+        Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
+        row->set_child(*box);
+
+        return row;
+    };
+
+    dcpage.bottom_left_listbox->signal_row_selected().connect(
+        [this](Gtk::ListBoxRow *)
+        {
+            dcpage.selected_remap_name = utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
+
+            for (const auto &remap : m_current_dev->current_config->remaps)
+            {
+                if (remap.remap_name == dcpage.selected_remap_name)
+                {
+                    dcpage.selected_remap_input->set_label(remap.input_string);
+                    dcpage.bottom_right_textview_buffer->set_text(remap.output_string);
+                    break;
+                }
+            }
+        });
+
     Gtk::Label *input_label = Gtk::manage(new Gtk::Label());
     input_label->set_markup("<b>Input</b>");
     input_label->set_halign(halign);
@@ -303,7 +396,23 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
     dcpage.selected_remap_input = Gtk::manage(new Gtk::Label());
 
     dcpage.bottom_left_add_button = utils::UIHelper::create_button_with_icon(
-        DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons, []() {});
+        DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
+        [this, create_listbox_row]()
+        {
+            struct core::Remap remap;
+
+            remap.config_name = m_current_dev_config_name;
+            remap.remap_name = "Empty remap";
+
+            m_current_dev->current_config->remaps.push_back(remap);
+
+            struct core::Remap *remap_ptr = &m_current_dev->current_config->remaps.back();
+
+            Gtk::ListBoxRow *row = create_listbox_row(remap.remap_name, remap_ptr);
+            dcpage.bottom_left_listbox->append(*row);
+
+            dcpage.bottom_left_listbox->select_row(*row);
+        });
 
     dcpage.bottom_left_record_button = utils::UIHelper::create_button_with_icon(
         DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
@@ -336,7 +445,7 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
                                     name = libevdev_event_code_get_name(result.ev.type, result.ev.code);
                                 }
 
-                                const std::string input_name = !name.empty() ? name : "???";
+                                const std::string input_name = !name.empty() ? name : "Unknown key";
 
                                 for (auto &config : m_current_dev->configs)
                                 {
@@ -360,46 +469,15 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
     dcpage.bottom_left_scroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
     dcpage.bottom_left_scroll->set_vexpand(true);
 
-    dcpage.bottom_left_listbox = Gtk::manage(new Gtk::ListBox());
-    dcpage.bottom_left_listbox->set_selection_mode(Gtk::SelectionMode::SINGLE);
-
     dcpage.bottom_left_scroll->set_child(*dcpage.bottom_left_listbox);
 
-    for (const auto &config : m_current_dev->configs)
+    if (m_current_dev->current_config)
     {
-        for (const auto &remap : config.remaps)
+        for (auto &remap : m_current_dev->current_config->remaps)
         {
-            if (remap.config_name != m_current_dev_config_name) continue;
+            struct core::Remap *remap_ptr = &remap;
 
-            Gtk::Label *label = Gtk::manage(new Gtk::Label(remap.remap_name));
-            label->set_hexpand(true);
-
-            Gtk::Box *box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
-            box->set_margin(DEFAULT_DEVICE_CONFIGURATION_REMAPS_MARGIN);
-            box->append(*label);
-
-            Gtk::ListBoxRow *row = Gtk::manage(new Gtk::ListBoxRow());
-            row->set_child(*box);
-
-            dcpage.bottom_left_listbox->signal_row_selected().connect(
-                [this](Gtk::ListBoxRow *)
-                {
-                    dcpage.selected_remap_name =
-                        utils::UIHelper::get_selected_remap_row_text(dcpage.bottom_left_listbox);
-
-                    for (const auto &config : m_current_dev->configs)
-                    {
-                        for (const auto &remap : config.remaps)
-                        {
-                            if (remap.remap_name == dcpage.selected_remap_name)
-                            {
-                                dcpage.selected_remap_input->set_label(remap.input_string);
-                                dcpage.bottom_right_textview_buffer->set_text(remap.output_string);
-                            }
-                        }
-                    }
-                });
-
+            Gtk::ListBoxRow *row = create_listbox_row(remap.remap_name, remap_ptr);
             dcpage.bottom_left_listbox->append(*row);
         }
     }

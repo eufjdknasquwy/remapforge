@@ -55,6 +55,8 @@ namespace ui
             static constexpr const char *DEFAULT_ADD_REMAP_ICON = "list-add";
             static constexpr const char *DEFAULT_RECORD_INPUT_ICON = "media-record";
 
+            static constexpr const char *DEFAULT_RENAME_REMAP_ICON = "document-edit";
+
             enum Pages
             {
                 MAIN_MENU_PAGE = 0,
