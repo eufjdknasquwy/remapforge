@@ -30,5 +30,6 @@ namespace core
                                                                     GAMEPAD_TARGET_UINPUT, KEYBOARD_MOUSE_TARGET_UINPUT,
                                                                     ALL_TARGET_UINPUT};
 
-    inline constexpr const char *DEFAULT_CONFIG_PATH = "/org/example/remapforge/default_config.json";
+    inline constexpr std::string_view DEFAULT_CONFIG_PATH = "/org/example/" PROJECT_NAME "/default_config.json";
+    inline constexpr std::string_view DEFAULT_SETTINGS_PATH = "/org/example/" PROJECT_NAME "/default_settings.json";
 } // namespace core

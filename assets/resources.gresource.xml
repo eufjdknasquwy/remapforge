@@ -2,5 +2,6 @@
 <gresources>
     <gresource prefix="/org/example/remapforge">
         <file>default_config.json</file>
+        <file>default_settings.json</file>
     </gresource>
 </gresources>
