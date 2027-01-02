@@ -14,6 +14,7 @@ pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator-glib)
 pkg_check_modules(EVDEV REQUIRED IMPORTED_TARGET libevdev)
 pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET libudev)
+pkg_check_modules(READLINE REQUIRED IMPORTED_TARGET readline)
 
 set(SOURCES
     src/main.cpp
@@ -79,6 +80,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     nlohmann_json::nlohmann_json
     PkgConfig::EVDEV
     PkgConfig::UDEV
+    PkgConfig::READLINE
 )
 
 target_precompile_headers(${PROJECT_NAME} PRIVATE
