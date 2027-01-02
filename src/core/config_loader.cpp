@@ -54,12 +54,25 @@ void core::ConfigLoader::load_remaps()
         }
     }
 
-    json json_remaps;
+    for (auto &device :
+         core::all_devices) // clear every remap and config device has to ensure that there will be no duplicates
+    {
+        device.all_remaps.all_input_codes.clear();
+        device.all_remaps.all_input_strings.clear();
+        device.all_remaps.all_output_codes.clear();
+        device.all_remaps.all_output_strings.clear();
+        device.all_remaps.all_remap_codes.clear();
+        device.all_remaps.all_remap_strings.clear();
+
+        device.configs.clear();
+    }
+
+    json json_remaps; // caching json so it won't be created every cycle
     for (const std::string &device_name : devices)
     {
         for (const std::string config_name : device_configs[device_name])
         {
-            json_remaps = nullptr;
+            json_remaps = nullptr; // clear out previous json
             load_json(json_remaps, config_dir + sanitize_filename(device_name) + "/" + config_name);
 
             for (const auto &remap_entry : json_remaps)
@@ -75,17 +88,6 @@ void core::ConfigLoader::load_remaps()
                 for (auto &device : core::all_devices)
                 {
                     if (sanitize_filename(device.name) != device_name) continue;
-
-                    { // clear every remap and config device has to ensure that there will be no duplicates
-                        device.all_remaps.all_input_codes.clear();
-                        device.all_remaps.all_input_strings.clear();
-                        device.all_remaps.all_output_codes.clear();
-                        device.all_remaps.all_output_strings.clear();
-                        device.all_remaps.all_remap_codes.clear();
-                        device.all_remaps.all_remap_strings.clear();
-
-                        device.configs.clear();
-                    }
 
                     device.all_remaps.all_input_strings.insert(input_string);
                     device.all_remaps.all_output_strings.insert(output_string);
