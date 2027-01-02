@@ -13,11 +13,14 @@ std::string utils::UIHelper::get_selected_remap_row_text(Gtk::ListBox *&listbox)
     {
         if (auto *box = dynamic_cast<Gtk::Box *>(row->get_child()))
         {
-            if (auto *label = dynamic_cast<Gtk::Label *>(box->get_first_child()))
+            for (auto *widget : box->get_children())
             {
-                return label->get_text();
+                if (auto *label = dynamic_cast<Gtk::Label *>(widget))
+                {
+                    return label->get_text();
+                }
             }
-            else return "";
+            return "";
         }
         else return "";
     }
