@@ -75,6 +75,15 @@ void core::ConfigLoader::load_remaps()
             json_remaps = nullptr; // clear out previous json
             load_json(json_remaps, config_dir + sanitize_filename(device_name) + "/" + config_name);
 
+            struct core::Config config;
+
+            std::string remap_config_name = config_name;
+
+            if (remap_config_name.find(".json") != std::string::npos)    // find only .json files
+                remap_config_name.erase(remap_config_name.length() - 5); // remove ".json"
+
+            config.config_name = remap_config_name;
+
             for (const auto &remap_entry : json_remaps)
             {
                 const std::string remap_name_string = remap_entry.value("name", "");
@@ -94,20 +103,12 @@ void core::ConfigLoader::load_remaps()
                     device.all_remaps.all_remap_strings[input_string] = output_string;
 
                     struct core::Remap remap;
-                    struct core::Config config;
-
-                    std::string remap_config_name = config_name;
-
-                    if (remap_config_name.find(".json") != std::string::npos)    // find only .json files
-                        remap_config_name.erase(remap_config_name.length() - 5); // remove ".json"
 
                     remap.config_name = remap_config_name;
                     remap.remap_name = remap_name_string;
 
                     remap.input_string = input_string;
                     remap.output_string = output_string;
-
-                    config.config_name = remap.config_name;
 
                     config.simulation_mode_string = simulation_mode_string;
                     config.simulation_mode = string_sim_mode_to_enum(simulation_mode_string);
