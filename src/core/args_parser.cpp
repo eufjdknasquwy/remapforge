@@ -51,6 +51,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
                       !core::args.device.empty() || !core::args.config.empty() || core::args.apply_remaps ||
                       core::args.stop_remapping); // if any cli option is on turn on cli mode
 
+    core::ConfigLoader::load_settings();
     core::DeviceHandler::find_devices();
     core::ConfigLoader::load_remaps();
 

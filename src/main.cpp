@@ -10,6 +10,7 @@ int main(int argc, char *argv[])
 
     auto app = Gtk::Application::create("org.example." + core::PROJECT_NAME_STRING);
 
+    core::ConfigLoader::load_settings();
     core::DeviceHandler::find_devices();
     core::ConfigLoader::load_remaps();
 
