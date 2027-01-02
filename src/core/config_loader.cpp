@@ -119,6 +119,14 @@ void core::ConfigLoader::load_remaps()
                     config.repeat_interval = repeat_interval_string;
 
                     config.remaps.push_back(std::move(remap));
+                }
+            }
+            for (auto &device : core::all_devices)
+            {
+                if (sanitize_filename(device.name) != device_name) continue;
+
+                if (!config.remaps.empty())
+                {
                     device.configs.push_back(std::move(config));
                 }
             }
