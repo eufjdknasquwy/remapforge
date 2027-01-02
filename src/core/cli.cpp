@@ -22,9 +22,6 @@ void core::CLI::run_interactive()
 
     while (true)
     {
-        core::args.device = "";
-        core::args.config = "";
-
         line = readline(prompt.c_str());
 
         if (!line) continue;
@@ -50,8 +47,8 @@ void core::CLI::run_interactive()
                 utils::Logger::flush_err_buffer();
                 continue;
             }
-            core::args.device = args[0];
-            list_configs();
+            const std::string device = args[0];
+            list_configs(device);
         }
         else if (command == "apply")
         {
@@ -61,9 +58,9 @@ void core::CLI::run_interactive()
                 utils::Logger::flush_err_buffer();
                 continue;
             }
-            core::args.device = args[0];
-            core::args.config = args[1];
-            std::thread(apply_remaps).detach(); // launch in another thread so it doesn't block input
+            const std::string device = args[0];
+            const std::string config = args[1];
+            std::thread(apply_remaps, device, config).detach(); // launch in another thread so it doesn't block input
         }
         else if (command == "stop")
         {
@@ -73,9 +70,9 @@ void core::CLI::run_interactive()
                 utils::Logger::flush_err_buffer();
                 continue;
             }
-            core::args.device = args[0];
-            core::args.config = args[1];
-            stop_remapping();
+            const std::string device = args[0];
+            const std::string config = args[1];
+            stop_remapping(device, config);
         }
         else if (command == "quit" || command == "exit")
         {
@@ -144,13 +141,13 @@ void core::CLI::list_devices()
 
     utils::Logger::flush_buffer();
 }
-void core::CLI::list_configs()
+void core::CLI::list_configs(const std::string &dev_name)
 {
-    for (const struct core::Device &dev : core::all_devices)
+    for (const struct core::Device &device : core::all_devices)
     {
-        if (dev.name == core::args.device)
+        if (device.name == dev_name)
         {
-            for (const auto &config : dev.configs)
+            for (const auto &config : device.configs)
             {
                 utils::Logger::log(core::LogLevel::Info, config.config_name);
             }
@@ -159,29 +156,38 @@ void core::CLI::list_configs()
 
     utils::Logger::flush_buffer();
 }
-void core::CLI::apply_remaps()
+void core::CLI::apply_remaps(const std::string &dev_name, const std::string &config_name)
 {
-    struct Device current_dev;
+    struct Device *current_dev;
 
-    for (const struct Device &device : core::all_devices)
+    for (struct Device &device : core::all_devices)
     {
-        if (device.name == core::args.device)
+        if (device.name == dev_name)
         {
-            current_dev = device;
+            current_dev = &device;
         }
     }
-    for (struct Config &config : current_dev.configs)
+
+    if (!current_dev)
     {
-        if (config.config_name == core::args.config)
+        utils::Logger::log(core::LogLevel::Error,
+                           "Couldn't find device to remap: check if the name is correct, including spaces");
+        utils::Logger::flush_err_buffer();
+        return;
+    }
+
+    for (struct Config &config : current_dev->configs)
+    {
+        if (config.config_name == config_name)
         {
-            current_dev.current_config = &config;
-            current_dev.current_config_name = config.config_name;
+            current_dev->current_config = &config;
+            current_dev->current_config_name = config.config_name;
         }
     }
 
     try
     {
-        core::Remapper::setup_remapping(current_dev);
+        core::Remapper::setup_remapping(*current_dev);
     }
     catch (const std::runtime_error &e)
     {
@@ -198,25 +204,34 @@ void core::CLI::apply_remaps()
         utils::Logger::flush_err_buffer();
     }
 }
-void core::CLI::stop_remapping()
+void core::CLI::stop_remapping(const std::string &dev_name, const std::string &config_name)
 {
-    struct Device current_dev;
+    struct Device *current_dev;
 
-    for (const struct Device &device : core::all_devices)
+    for (struct Device &device : core::all_devices)
     {
-        if (device.name == core::args.device)
+        if (device.name == dev_name)
         {
-            current_dev = device;
-        }
-    }
-    for (struct Config &config : current_dev.configs)
-    {
-        if (config.config_name == core::args.config)
-        {
-            current_dev.current_config = &config;
-            current_dev.current_config_name = config.config_name;
+            current_dev = &device;
         }
     }
 
-    core::Remapper::stop_remapping(current_dev);
+    if (!current_dev)
+    {
+        utils::Logger::log(core::LogLevel::Error,
+                           "Couldn't find device to remap: check if the name is correct, including spaces");
+        utils::Logger::flush_err_buffer();
+        return;
+    }
+
+    for (struct Config &config : current_dev->configs)
+    {
+        if (config.config_name == config_name)
+        {
+            current_dev->current_config = &config;
+            current_dev->current_config_name = config.config_name;
+        }
+    }
+
+    core::Remapper::stop_remapping(*current_dev);
 }

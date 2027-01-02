@@ -69,7 +69,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
     {
         if (!core::args.device.empty())
         {
-            core::CLI::list_configs();
+            core::CLI::list_configs(core::args.device);
         }
         else
         {
@@ -83,7 +83,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
     {
         if (!core::args.device.empty() && !core::args.config.empty())
         {
-            core::CLI::apply_remaps();
+            core::CLI::apply_remaps(core::args.device, core::args.config);
         }
         else
         {
@@ -97,7 +97,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
     {
         if (!core::args.device.empty() && !core::args.config.empty())
         {
-            core::CLI::stop_remapping();
+            core::CLI::stop_remapping(core::args.device, core::args.config);
         }
         else
         {
