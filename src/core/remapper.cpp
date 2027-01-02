@@ -46,9 +46,11 @@ void core::Remapper::start_remapping(core::Device &dev)
     const struct core::Macro *repeat_macro = nullptr;
     auto repeat_last_trigger = std::chrono::steady_clock::now();
 
+    const auto mode = dev.current_config->simulation_mode;
+
     unsigned int interval = dev.current_config->repeat_interval;
     if (interval <= 0) interval = 100;
-    if (interval < 10)
+    if (interval < 10 && (mode == core::SimulationMode::Repeat || mode == core::SimulationMode::StickyRepeat))
     {
         utils::Logger::log(core::LogLevel::Warning, "Interval below 10ms may cause performance issues");
         utils::Logger::flush_buffer();
@@ -126,7 +128,6 @@ void core::Remapper::start_remapping(core::Device &dev)
             if (it != dev.all_remaps.all_remap_codes.end())
             {
                 const struct core::Macro &macro = it->second;
-                const auto mode = dev.current_config->simulation_mode;
 
                 switch (mode)
                 {
