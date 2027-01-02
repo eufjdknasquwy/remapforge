@@ -2,7 +2,6 @@
 #include "core/structs.h"
 #include "ui/error_window.h"
 #include "ui/settings_window.h"
-#include <functional>
 #include <gtkmm.h>
 #include <memory>
 namespace ui
@@ -132,8 +131,6 @@ namespace ui
                 nullptr;                                // current device to get info from (like device name or remaps)
             std::string m_current_dev_config_name = ""; // current selected device config
 
-            void create_box(Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
-                            std::function<void()> post_creation_function = {});
             void create_ui();
 
             void fill_main_menu_page();
@@ -146,9 +143,5 @@ namespace ui
             void fill_device_configuration_bottom_box();
             void fill_device_configuration_bottom_left_box();
             void fill_device_configuration_bottom_right_box();
-
-            Gtk::Button *create_button_with_icon(const std::string &label, const std::string &icon,
-                                                 const Gtk::Align halign, const Gtk::Align valign,
-                                                 Gtk::Box *&box_to_append, std::function<void()> on_click_cb);
     };
 } // namespace ui

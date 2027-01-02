@@ -60,21 +60,14 @@ ui::MainWindow::MainWindow()
 
     create_ui();
 }
-void ui::MainWindow::create_box(Gtk::Box *&box, Gtk::Orientation orientation, const int margin, const int spacing,
-                                std::function<void()> post_creation_function)
-{
-    box = Gtk::manage(new Gtk::Box(orientation, spacing));
-    box->set_margin(margin);
-    if (post_creation_function) post_creation_function();
-}
 void ui::MainWindow::create_ui()
 {
     constexpr Gtk::Orientation H = Gtk::Orientation::HORIZONTAL;
     constexpr Gtk::Orientation V = Gtk::Orientation::VERTICAL;
 
-    create_box(m_main_menu_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
-    create_box(m_device_configs_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
-    create_box(m_device_configuration_page, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING);
+    utils::UIHelper::create_box(m_main_menu_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+    utils::UIHelper::create_box(m_device_configs_page, H, DEFAULT_MARGIN, DEFAULT_SPACING);
+    utils::UIHelper::create_box(m_device_configuration_page, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING);
 
     create_configuration_page_boxes();
 
@@ -89,22 +82,23 @@ void ui::MainWindow::create_configuration_page_boxes()
     constexpr Gtk::Orientation H = Gtk::Orientation::HORIZONTAL;
     constexpr Gtk::Orientation V = Gtk::Orientation::VERTICAL;
 
-    create_box(dcpage.top_box, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING,
-               [this]() { dcpage.top_box->set_halign(Gtk::Align::CENTER); });
+    utils::UIHelper::create_box(dcpage.top_box, V, DEFAULT_DEVICE_CONFIGURATION_MARGIN, DEFAULT_SPACING,
+                                [this]() { dcpage.top_box->set_halign(Gtk::Align::CENTER); });
 
-    create_box(dcpage.top_ctrl_button_box, H, DEFAULT_MARGIN, DEFAULT_SPACING, []() {});
+    utils::UIHelper::create_box(dcpage.top_ctrl_button_box, H, DEFAULT_MARGIN, DEFAULT_SPACING, []() {});
 
-    create_box(dcpage.bottom_box, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
-               [this]() { dcpage.bottom_box->set_homogeneous(true); });
+    utils::UIHelper::create_box(dcpage.bottom_box, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
+                                [this]() { dcpage.bottom_box->set_homogeneous(true); });
 
-    create_box(dcpage.bottom_left_ctrl_buttons, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
-               [this]() { dcpage.bottom_left_ctrl_buttons->set_halign(Gtk::Align::CENTER); });
+    utils::UIHelper::create_box(dcpage.bottom_left_ctrl_buttons, H, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN,
+                                DEFAULT_SPACING,
+                                [this]() { dcpage.bottom_left_ctrl_buttons->set_halign(Gtk::Align::CENTER); });
 
-    create_box(dcpage.bottom_left_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
-               [this]() { dcpage.bottom_left_box->set_hexpand(true); });
+    utils::UIHelper::create_box(dcpage.bottom_left_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN,
+                                DEFAULT_SPACING, [this]() { dcpage.bottom_left_box->set_hexpand(true); });
 
-    create_box(dcpage.bottom_right_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN, DEFAULT_SPACING,
-               [this]() { dcpage.bottom_right_box->set_hexpand(true); });
+    utils::UIHelper::create_box(dcpage.bottom_right_box, V, DEFAULT_DEVICE_CONFIGURATION_BOTTOM_BOXES_MARGIN,
+                                DEFAULT_SPACING, [this]() { dcpage.bottom_right_box->set_hexpand(true); });
 }
 void ui::MainWindow::fill_main_menu_page()
 {
@@ -162,7 +156,7 @@ void ui::MainWindow::fill_device_configs_page()
 
     for (const std::string &config_name : configs)
     {
-        Gtk::Button *config_button = create_button_with_icon(
+        Gtk::Button *config_button = utils::UIHelper::create_button_with_icon(
             config_name, DEFAULT_JSON_ICON, Gtk::Align::START, Gtk::Align::START, m_device_configs_page,
             [this, config_name]()
             {
@@ -217,7 +211,7 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_box->append(*config_label);
 
-    dcpage.top_apply_button = create_button_with_icon(
+    dcpage.top_apply_button = utils::UIHelper::create_button_with_icon(
         DEFAULT_APPLY_REMAPS_LABEL, DEFAULT_APPLY_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]()
         {
@@ -268,19 +262,19 @@ void ui::MainWindow::fill_device_configuration_top_box()
 
     dcpage.top_apply_button->set_sensitive(sensitive);
 
-    dcpage.top_stop_button = create_button_with_icon(DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign,
-                                                     valign, dcpage.top_ctrl_button_box,
-                                                     [this]()
-                                                     {
-                                                         core::Remapper::stop_remapping(*m_current_dev);
+    dcpage.top_stop_button = utils::UIHelper::create_button_with_icon(
+        DEFAULT_STOP_REMAPS_LABEL, DEFAULT_STOP_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
+        [this]()
+        {
+            core::Remapper::stop_remapping(*m_current_dev);
 
-                                                         dcpage.top_stop_button->set_sensitive(false);
-                                                         dcpage.top_apply_button->set_sensitive(true);
-                                                     });
+            dcpage.top_stop_button->set_sensitive(false);
+            dcpage.top_apply_button->set_sensitive(true);
+        });
 
     dcpage.top_stop_button->set_sensitive(!sensitive);
 
-    dcpage.top_save_button = create_button_with_icon(
+    dcpage.top_save_button = utils::UIHelper::create_button_with_icon(
         DEFAULT_SAVE_REMAPS_LABEL, DEFAULT_SAVE_REMAPS_ICON, halign, valign, dcpage.top_ctrl_button_box,
         [this]() { core::ConfigLoader::export_remaps(*m_current_dev, m_current_dev_config_name); });
 
@@ -308,10 +302,10 @@ void ui::MainWindow::fill_device_configuration_bottom_left_box()
 
     dcpage.selected_remap_input = Gtk::manage(new Gtk::Label());
 
-    dcpage.bottom_left_add_button = create_button_with_icon(DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign,
-                                                            valign, dcpage.bottom_left_ctrl_buttons, []() {});
+    dcpage.bottom_left_add_button = utils::UIHelper::create_button_with_icon(
+        DEFAULT_ADD_REMAP_LABEL, DEFAULT_ADD_REMAP_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons, []() {});
 
-    dcpage.bottom_left_record_button = create_button_with_icon(
+    dcpage.bottom_left_record_button = utils::UIHelper::create_button_with_icon(
         DEFAULT_RECORD_INPUT_LABEL, DEFAULT_RECORD_INPUT_ICON, halign, valign, dcpage.bottom_left_ctrl_buttons,
         [this]()
         {
@@ -573,33 +567,4 @@ void ui::MainWindow::fill_device_configuration_bottom_right_box()
     dcpage.bottom_right_scroll->set_child(*dcpage.bottom_right_textview);
 
     dcpage.bottom_right_box->append(*dcpage.bottom_right_scroll);
-}
-Gtk::Button *ui::MainWindow::create_button_with_icon(const std::string &label, const std::string &icon,
-                                                     const Gtk::Align halign, const Gtk::Align valign,
-                                                     Gtk::Box *&box_to_append, std::function<void()> on_click_cb)
-{
-    Gtk::Button *button = Gtk::manage(new Gtk::Button());
-
-    Gtk::Box *button_box = Gtk::manage(new Gtk::Box(Gtk::Orientation::HORIZONTAL, DEFAULT_SPACING));
-
-    Gtk::Image *button_icon = Gtk::manage(new Gtk::Image());
-    button_icon->set_from_icon_name(icon);
-    button_icon->set_pixel_size(DEFAULT_DEVICE_CONFIG_ICONS_SIZE);
-
-    button_box->append(*button_icon);
-
-    Gtk::Label *button_label = Gtk::manage(new Gtk::Label(label));
-    button_label->set_halign(Gtk::Align::START);
-    button_box->append(*button_label);
-
-    button->set_child(*button_box);
-
-    button->set_halign(halign);
-    button->set_valign(valign);
-
-    button->signal_clicked().connect(on_click_cb);
-
-    box_to_append->append(*button);
-
-    return button;
 }
