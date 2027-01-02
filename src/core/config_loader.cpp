@@ -67,13 +67,13 @@ void core::ConfigLoader::load_remaps()
         device.configs.clear();
     }
 
-    json json_remaps; // caching json so it won't be created every cycle
+    json json; // caching json so it won't be created every cycle
     for (const std::string &device_name : devices)
     {
         for (const std::string config_name : device_configs[device_name])
         {
-            json_remaps = nullptr; // clear out previous json
-            load_json(json_remaps, config_dir + sanitize_filename(device_name) + "/" + config_name);
+            json = nullptr; // clear out previous json
+            load_json(json, config_dir + sanitize_filename(device_name) + "/" + config_name);
 
             struct core::Config config;
 
@@ -84,7 +84,7 @@ void core::ConfigLoader::load_remaps()
 
             config.config_name = remap_config_name;
 
-            for (const auto &remap_entry : json_remaps)
+            for (const auto &remap_entry : json)
             {
                 const std::string remap_name_string = remap_entry.value("name", "");
                 const std::string input_string = remap_entry.value("input", "");
