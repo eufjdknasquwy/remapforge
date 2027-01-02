@@ -1,6 +1,8 @@
 #include "core/args_parser.h"
 #include "core/cli.h"
+#include "core/config_loader.h"
 #include "core/constants.h"
+#include "core/device_handler.h"
 #include "core/enums.h"
 #include "core/structs.h"
 #include "utils/logger.h"
@@ -49,8 +51,15 @@ void core::ArgsParser::parse(int argc, char *argv[])
                       !core::args.device.empty() || !core::args.config.empty() || core::args.apply_remaps ||
                       core::args.stop_remapping); // if any cli option is on turn on cli mode
 
+    core::DeviceHandler::find_devices();
+    core::ConfigLoader::load_remaps();
+
     if (!core::args.cli) return; // if it's not cli mode go into gui mode
 
+    if (core::args.interactive)
+    {
+        core::CLI::run_interactive();
+    }
     if (core::args.list_devices)
     {
         core::CLI::list_devices();
@@ -88,7 +97,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
     {
         if (!core::args.device.empty() && !core::args.config.empty())
         {
-            core::CLI::stop_remaps();
+            core::CLI::stop_remapping();
         }
         else
         {
