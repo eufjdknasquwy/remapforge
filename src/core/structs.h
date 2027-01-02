@@ -205,6 +205,7 @@ namespace core
             bool quiet = false;
 
             bool cli = false;
+            bool interactive = false;
 
             bool list_devices = false;
             bool list_configs = false;

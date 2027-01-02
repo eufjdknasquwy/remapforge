@@ -6,7 +6,9 @@ namespace core
             CLI() = delete;
 
             static void list_devices();
-            static void list_configs(std::string &device);
+            static void list_configs();
+            static void apply_remaps();
+            static void stop_remaps();
 
         private:
     };

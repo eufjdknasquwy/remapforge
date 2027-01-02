@@ -22,12 +22,19 @@ void core::ArgsParser::parse(int argc, char *argv[])
             std::exit(0);
         }
         else if (arg == "-t" || arg == "--tray") core::args.tray = true;
-        else if (arg == "-v" || arg == "--verbose") core::args.verbose = true;
+        else if (arg == "-V" || arg == "--verbose") core::args.verbose = true;
         else if (arg == "-q" || arg == "--quiet") core::args.quiet = true;
+        else if (arg == "-i" || arg == "--interactive") core::args.interactive = true;
         else if (arg == "--list-devices") core::args.list_devices = true;
         else if (arg == "--list-configs") core::args.list_configs = true;
-        else if (arg == "--device") core::args.device = std::string(argv[i + 1]);
-        else if (arg == "--config") core::args.config = std::string(argv[i + 1]);
+        else if (arg == "--device")
+        {
+            if (i + 1 < argc) core::args.device = std::string(argv[i + 1]);
+        }
+        else if (arg == "--config")
+        {
+            if (i + 1 < argc) core::args.config = std::string(argv[i + 1]);
+        }
         else if (arg == "--apply") core::args.apply_remaps = true;
         else if (arg == "--stop") core::args.stop_remapping = true;
         else if (arg == core::args.device || arg == core::args.config) continue;
@@ -38,8 +45,8 @@ void core::ArgsParser::parse(int argc, char *argv[])
         }
     }
 
-    core::args.cli = (core::args.list_devices || core::args.list_configs || !core::args.device.empty() ||
-                      !core::args.config.empty() || core::args.apply_remaps ||
+    core::args.cli = (core::args.interactive || core::args.list_devices || core::args.list_configs ||
+                      !core::args.device.empty() || !core::args.config.empty() || core::args.apply_remaps ||
                       core::args.stop_remapping); // if any cli option is on turn on cli mode
 
     if (!core::args.cli) return; // if it's not cli mode go into gui mode
@@ -53,7 +60,7 @@ void core::ArgsParser::parse(int argc, char *argv[])
     {
         if (!core::args.device.empty())
         {
-            core::CLI::list_configs(core::args.device);
+            core::CLI::list_configs();
         }
         else
         {
@@ -61,8 +68,36 @@ void core::ArgsParser::parse(int argc, char *argv[])
             utils::Logger::flush_err_buffer();
             std::exit(1);
         }
+        std::exit(0); // exit manually
     }
-    // TODO: implement apply/stop remapping
+    if (core::args.apply_remaps)
+    {
+        if (!core::args.device.empty() && !core::args.config.empty())
+        {
+            core::CLI::apply_remaps();
+        }
+        else
+        {
+            utils::Logger::log(core::LogLevel::Error, "--apply used without specifying the device and/or config");
+            utils::Logger::flush_err_buffer();
+            std::exit(1);
+        }
+        std::exit(0); // exit manually
+    }
+    if (core::args.stop_remapping)
+    {
+        if (!core::args.device.empty() && !core::args.config.empty())
+        {
+            core::CLI::stop_remaps();
+        }
+        else
+        {
+            utils::Logger::log(core::LogLevel::Error, "--stop used without specifying the device and/or config");
+            utils::Logger::flush_err_buffer();
+            std::exit(1);
+        }
+        std::exit(0); // exit manually
+    }
 
     std::exit(0); // exit after completing every cli mode command
 }
@@ -81,8 +116,9 @@ void core::ArgsParser::print_help()
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-h, --help", "Show this help message");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-v, --version", "Show cache cleaner version");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-t, --tray", "Launch program in tray");
-    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-v, --verbose", "Include debug messages in logs");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-V, --verbose", "Include debug messages in logs");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-q, --quiet", "Do not log info");
+    print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "-i, --interactive", "Interactive mode");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--list-devices", "List all devices");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--list-configs", "List all configs of a device");
     print_help_msg(DEFAULT_HELP_FLAG_WIDTH, "--device", "Select device");
