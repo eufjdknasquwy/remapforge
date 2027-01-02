@@ -122,6 +122,9 @@ bool core::DeviceHandler::is_gamepad(struct libevdev *d)
 }
 void core::DeviceHandler::create_virtual_dev(core::Device &remapping_device)
 {
+    if (!remapping_device.dev) throw std::runtime_error("Device is not opened");
+    if (!remapping_device.current_config) throw std::runtime_error("No config selected");
+
     std::shared_ptr<struct core::VirtualDevice> virtual_device = std::make_shared<struct core::VirtualDevice>();
 
     struct libevdev *src = remapping_device.dev;
