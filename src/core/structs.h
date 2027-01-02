@@ -193,6 +193,7 @@ namespace core
             bool colorful_output = true;
             bool create_pair = true;
             int record_timeout = 3;
+            bool block_original_input = true;
     };
     inline struct core::Settings settings;
 

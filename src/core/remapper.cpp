@@ -148,7 +148,7 @@ void core::Remapper::start_remapping(core::Device &dev)
                         }
 
                         libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                        continue;
+                        if (core::settings.block_original_input) continue;
                     }
                     case core::SimulationMode::StickyRepeat:
                     {
@@ -162,7 +162,7 @@ void core::Remapper::start_remapping(core::Device &dev)
                         }
 
                         libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                        continue;
+                        if (core::settings.block_original_input) continue;
                     }
                     default: break;
                 }
@@ -170,11 +170,11 @@ void core::Remapper::start_remapping(core::Device &dev)
                 if (get_remap_trigger(ev, dev))
                 {
                     execute_macro_actions(macro, uidev, queue);
-                    continue;
+                    if (core::settings.block_original_input) continue;
                 }
 
                 libevdev_uinput_write_event(uidev, EV_SYN, SYN_REPORT, 0);
-                continue;
+                if (core::settings.block_original_input) continue;
             }
 
             libevdev_uinput_write_event(uidev, ev.type, ev.code, ev.value);

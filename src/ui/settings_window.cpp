@@ -59,6 +59,9 @@ void ui::SettingsWindow::fill_settings()
                                             std::to_string(m_record_timeout_scale->get_value()));
         },
         m_content_area);
+
+    create_checkbox(m_block_original_input_checkbox, core::settings.block_original_input, "Block original input",
+                    m_content_area);
 }
 void ui::SettingsWindow::open_settings_window(Gtk::Window &parent)
 {
@@ -84,7 +87,9 @@ void ui::SettingsWindow::save()
     settings.colorful_output = m_colored_output_checkbox->get_active();
     settings.create_pair = m_create_pair_checkbox->get_active();
     settings.record_timeout = m_record_timeout_scale->get_value();
+    settings.block_original_input = m_block_original_input_checkbox->get_active();
 
     core::settings = settings;
+
     // core::ConfigLoader::save_settings(settings);
 }
